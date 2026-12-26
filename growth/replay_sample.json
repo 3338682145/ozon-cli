@@ -1,0 +1,27 @@
+{
+  "products": [{"store": "demo", "shop_id": "shop-demo", "sku": "001", "offer_id": "demo-a", "product_id": "00010"}],
+  "growth": {
+    "history": {
+      "complete": false,
+      "observed_at": "2026-12-24T00:00:00Z",
+      "provenance": "合成回放，绝非平台实测",
+      "records": [
+        {"store": "demo", "sku": "001", "date": "2026-12-12", "observed_at": "2026-12-13T09:00:00Z", "orders": "1"},
+        {"store": "demo", "sku": "001", "date": "2026-12-20", "observed_at": "2026-12-21T09:00:00Z", "orders": "0"},
+        {"store": "demo", "sku": "001", "date": "2026-12-18", "observed_at": "2026-12-22T09:00:00Z", "orders": "5", "note": "截止后补值，排除"},
+        {"store": "demo", "sku": "001", "date": "2026-12-23", "observed_at": "2026-12-24T00:00:00Z", "orders": "9", "note": "未来窗口，排除"}
+      ]
+    },
+    "keywords": {
+      "complete": false,
+      "observed_at": "2026-12-24T00:00:00Z",
+      "pages": 1,
+      "total_words": 2,
+      "provenance": "合成关键词历史",
+      "records": [
+        {"store": "demo", "sku": "001", "word": "игрушка", "window_start": "2026-12-12T00:00:00Z", "window_end": "2026-12-13T00:00:00Z", "observed_at": "2026-12-13T09:00:00Z", "display_value": "<10", "market_buyers": "20", "sku_buyers": "1", "denominator": "searchers"},
+        {"store": "demo", "sku": "001", "word": "future", "window_start": "2026-12-23T00:00:00Z", "window_end": "2026-12-24T00:00:00Z", "observed_at": "2026-12-20T09:00:00Z", "note": "即使提前观测也排除未来窗口"}
+      ]
+    }
+  }
+}

@@ -1,0 +1,13 @@
+[
+  {
+    "seed": "toy",
+    "mode": "phrase",
+    "region": "RU",
+    "region_id": "225",
+    "collected_date": "2026-12-20",
+    "period": "month",
+    "header_total": 12,
+    "no_impression_data_notice": false,
+    "rows": [{"query": "toy", "count": 2}, {"query": "toy car", "count": 10}]
+  }
+]

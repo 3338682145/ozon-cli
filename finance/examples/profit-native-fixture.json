@@ -1,0 +1,20 @@
+{
+  "finance": {
+    "types": {"sale": {"name": "Synthetic sale", "type": "sale"}},
+    "profit_accruals": {
+      "complete": true, "pages_fetched": 1, "total": 1, "total_basis": "synthetic_only",
+      "period_start": "2026-12-01T00:00:00Z", "period_end": "2026-12-03T00:00:00Z",
+      "observed_at": "2026-12-03T01:00:00Z",
+      "rows": [{
+        "row_id": "synthetic-sale-1", "store": "demo", "batch": "b1", "scheme": "fbs",
+        "type": "sale", "operation_type": "sale", "operation_type_name": "Synthetic sale",
+        "occurred_at": "2026-12-01T12:00:00Z", "currency": "RUB",
+        "total_amount": {"amount": "900.00", "currency": "RUB"},
+        "posting": {"posting_number": "synthetic-p1", "products": [
+          {"sku": "001", "name": "合成商品", "quantity": 1,
+           "commission": {"sale_amount": "1000.00", "sale_price": "1000.00", "sale_commission": "100.00"}}
+        ]}
+      }]
+    }
+  }
+}

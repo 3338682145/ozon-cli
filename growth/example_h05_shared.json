@@ -1,0 +1,25 @@
+{
+  "products": [
+    {"store": "demo", "sku": "001", "offer_id": "demo-a", "product_id": "00010"},
+    {"store": "demo", "sku": "002", "offer_id": "demo-b", "product_id": "00020"}
+  ],
+  "growth": {
+    "campaigns": {
+      "complete": true,
+      "observed_at": "2026-12-21T09:00:00Z",
+      "provenance": "synthetic only; not platform evidence",
+      "records": [
+        {"store": "demo", "campaign_id": "shared01", "revision": "synthetic-shared-v1", "member_count": 2, "control_granularity": "campaign", "state": "inactive"}
+      ]
+    },
+    "campaign_members": {
+      "complete": true,
+      "observed_at": "2026-12-21T09:00:00Z",
+      "provenance": "synthetic only; not platform evidence",
+      "records": [
+        {"store": "demo", "campaign_id": "shared01", "sku": "001", "bid": "3.00", "unit": "RUB/click", "sellable_stock": "8"},
+        {"store": "demo", "campaign_id": "shared01", "sku": "002", "bid": "4.00", "unit": "RUB/click", "sellable_stock": "6"}
+      ]
+    }
+  }
+}

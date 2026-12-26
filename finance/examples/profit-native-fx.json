@@ -1,0 +1,6 @@
+{
+  "store": "demo", "sku": "001", "batch": "b1", "method": "batch",
+  "rub_to_cny": "0.08", "source": "synthetic batch exchange rate",
+  "period_start": "2026-12-01T00:00:00Z", "period_end": "2026-12-03T00:00:00Z",
+  "observed_at": "2026-12-03T01:00:00Z"
+}

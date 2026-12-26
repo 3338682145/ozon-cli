@@ -1,0 +1,1 @@
+{"category_id":"synthetic-category","dimensions":{"length":"10","width":"20","height":"30","unit":"mm"},"scheme":"fbs","currency":"RUB","effective_from":"2026-12-01","effective_to":"2026-12-31","source":"synthetic_rate_table_not_platform_verified","tiers":[{"from":"0","commission":"0.10"}]}

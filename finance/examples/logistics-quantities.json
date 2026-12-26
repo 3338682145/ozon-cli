@@ -1,0 +1,6 @@
+{
+  "synthetic-p1": {
+    "status": "delivered",
+    "products": [{"sku": "001", "offer_id": "synthetic-offer-01", "quantity": 1}]
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "offer_id":"demo-new",
+  "title":"New synthetic toy",
+  "brand":"Demo",
+  "category_id":"toys",
+  "type_id":"toy",
+  "attrs":{"color":"red","4191":"Synthetic new toy description"},
+  "dimensions":{"length":"100","width":"80","height":"50","unit":"mm"},
+  "weight":{"value":"200","unit":"g"},
+  "source":{"facts":[{"field":"dimensions","source":"synthetic_supplier_sheet"},{"field":"brand","source":"synthetic_owner_record"}]},
+  "evidence":{"certificate_id":"synthetic-cert","scope":"synthetic toy"},
+  "batch":"batch-demo"
+}

@@ -1,0 +1,39 @@
+{
+  "fixture_kind": "synthetic_only_not_platform_verified",
+  "products": [
+    {
+      "store": "demo",
+      "sku": "001",
+      "offer_id": "demo-a",
+      "product_id": "1001",
+      "title": "合成示例商品 A",
+      "observed_at": "2026-12-21T09:00:00Z"
+    },
+    {
+      "store": "demo",
+      "sku": "002",
+      "offer_id": "demo-b",
+      "product_id": "1002",
+      "title": "合成示例商品 B",
+      "observed_at": "2026-12-21T09:00:00Z"
+    }
+  ],
+  "history": [
+    {
+      "store": "demo",
+      "sku": "001",
+      "observed_at": "2026-12-21T09:00:00Z",
+      "window": {"start": "2026-12-12T00:00:00Z", "end": "2026-12-13T00:00:00Z"},
+      "source": "synthetic_history",
+      "value": "2"
+    },
+    {
+      "store": "demo",
+      "sku": "001",
+      "observed_at": "2026-12-23T10:00:00Z",
+      "window_end": "2026-12-23T00:00:00Z",
+      "source": "synthetic_late_history",
+      "value": "9"
+    }
+  ]
+}

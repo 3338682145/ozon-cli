@@ -1,0 +1,27 @@
+{
+  "store": "demo",
+  "sku": "001",
+  "source": "synthetic offline acceptance example; not platform data",
+  "form": {
+    "seller_price": "1000",
+    "purchase_cost": "200",
+    "headfreight_rub": "30",
+    "customs_rub": "10",
+    "logistics_rub": "80",
+    "commission_pct": "15",
+    "acquiring_pct": "1.5",
+    "premium_pct": "0",
+    "tax_pct": "6",
+    "withdrawal_pct": "1",
+    "returns_value": "20",
+    "scheme": "fbs",
+    "cost_currency": "RUB",
+    "tax_basis": "customer",
+    "withdrawal_basis": "seller",
+    "buyer_mode": "ratio",
+    "buyer_ratio": "0.9",
+    "ads_mode": "amount",
+    "ads_value": "50",
+    "returns_mode": "amount"
+  }
+}

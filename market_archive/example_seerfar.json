@@ -1,0 +1,11 @@
+[
+  {
+    "query": "toy",
+    "period_start": null,
+    "period_end": null,
+    "evidence": [
+      {"source_file": "synthetic-not-opened.json", "row_index": 0, "queried_at_utc": "2026-12-20T10:00:00Z", "raw_fields": {"query": "toy", "searchVolume": "20", "competingProducts": "7", "count30GrowthRate": "0.10", "absoluteRelevancy": "1", "platform": "ozon"}},
+      {"source_file": "synthetic-not-opened-either.json", "row_index": 1, "queried_at_utc": "2026-12-20T11:00:00Z", "raw_fields": {"query": "toy", "searchVolume": "21", "competingProducts": "8", "count30GrowthRate": "0.20", "absoluteRelevancy": "1", "platform": "ozon"}}
+    ]
+  }
+]

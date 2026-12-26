@@ -1,0 +1,23 @@
+[
+  {
+    "accrual_id": "synthetic-a1",
+    "date": "2026-12-01",
+    "unit_number": "synthetic-p1",
+    "posting": {
+      "products": [
+        {
+          "sku": "001",
+          "commission": {"sale_amount": {"amount": "100.00", "currency": "RUB"}},
+          "delivery": {
+            "total_accrued": {"amount": "-10.00", "currency": "RUB"},
+            "services": [
+              {"type_id": 32, "accrued": {"amount": "-6.00", "currency": "RUB"}},
+              {"type_id": 16, "accrued": {"amount": "-2.00", "currency": "RUB"}},
+              {"type_id": 28, "accrued": {"amount": "-2.00", "currency": "RUB"}}
+            ]
+          }
+        }
+      ]
+    }
+  }
+]

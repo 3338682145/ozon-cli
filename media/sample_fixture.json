@@ -1,0 +1,13 @@
+{
+  "products": [{
+    "store": "demo", "sku": "001", "offer_id": "demo-a", "product_id": "010",
+    "title": "Synthetic demonstration product", "version": "synthetic-v1",
+    "observed_at": "2026-12-20T10:00:00Z",
+    "media": {
+      "images": ["https://example.invalid/a.png", "https://example.invalid/b.png"],
+      "videos": [], "rich": {"content": {}, "references": []}
+    },
+    "attrs": {"unrelated": "preserved"}
+  }],
+  "history": [], "uploads": []
+}

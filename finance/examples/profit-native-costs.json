@@ -1,0 +1,15 @@
+{
+  "schema": "ozon-finance-profit/v1", "store": "demo", "sku": "001", "batch": "b1", "scheme": "fbs",
+  "currency": "CNY", "source": "synthetic cost evidence, not platform data",
+  "period_start": "2026-12-01T00:00:00Z", "period_end": "2026-12-03T00:00:00Z",
+  "observed_at": "2026-12-03T01:00:00Z", "allocation_policy": "actual_supersedes_estimate",
+  "native_costs": {"purchase": "10.00", "domestic_logistics": "2.00", "labeling": "1.00", "tax_pct": "0", "extra_fee_rub": "0", "ads_rub": "0"},
+  "supplemental_evidence": {
+    "purchase": {"basis": "outside_accruals", "source": "synthetic purchase evidence"},
+    "domestic_logistics": {"basis": "outside_accruals", "source": "synthetic domestic freight evidence"},
+    "labeling": {"basis": "outside_accruals", "source": "synthetic labeling evidence"},
+    "tax_pct": {"basis": "explicit_zero", "source": "synthetic zero tax assumption, not a tax recommendation"},
+    "extra_fee_rub": {"basis": "already_in_accruals", "source": "synthetic ledger covers all platform fees"},
+    "ads_rub": {"basis": "explicit_zero", "source": "synthetic no-ad-spend evidence"}
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "description": "仅合成数据，无平台实测或真实店铺",
+  "products": [{"store":"demo","sku":"001","offer_id":"demo-a","product_id":"01","title":"合成商品"}],
+  "prices": [{"store":"demo","sku":"001","source":"seller","currency":"RUB","price":"100.00","old_price":"120.00","min_price":"50.00","quarantine":false,"constraints_verified":true,"observed_at":"2026-12-20T00:00:00Z"}],
+  "history": [{"store":"demo","sku":"001","kind":"price","price":"90.00","currency":"RUB","business_date":"2026-12-19","observed_at":"2026-12-20T00:00:00Z"},{"store":"demo","sku":"001","kind":"stock","warehouse_id":"w1","scheme":"fbs","quantity":3,"observed_at":"2026-12-20T00:00:00Z"}],
+  "promotions": [{"store":"demo","action_id":"a1","currency":"RUB","min_price":"50.00","max_price":"100.00","available_quantity":5,"registration_open":true,"constraints_verified":true,"observed_at":"2026-12-20T00:00:00Z"},{"store":"demo","action_id":"a2","observed_at":"2026-12-20T00:00:00Z"}],
+  "promo_candidates": [{"store":"demo","sku":"001","action_id":"a1","eligible":true,"observed_at":"2026-12-20T00:00:00Z"}],
+  "promo_members": [{"store":"demo","sku":"001","action_id":"a2","price":"80.00","quantity":2,"observed_at":"2026-12-20T00:00:00Z"}],
+  "promo_pending": [{"store":"demo","sku":"001","action_id":"a2","auto_add_date":"2026-12-28","observed_at":"2026-12-20T00:00:00Z"}],
+  "promo_auto": [{"store":"demo","sku":"001","enabled":true,"observed_at":"2026-12-20T00:00:00Z"}],
+  "discounts": [{"store":"demo","sku":"001","request_id":"d1","state":"pending","currency":"RUB","requested_price":"90.00","min_price":"60.00","expires_at":"2099-12-31T00:00:00Z","observed_at":"2026-12-20T00:00:00Z"}],
+  "warehouses": [{"store":"demo","warehouse_id":"w1","scheme":"fbs","active":true,"observed_at":"2026-12-20T00:00:00Z"}],
+  "stocks": [{"store":"demo","sku":"001","warehouse_id":"w1","scheme":"fbs","quantity":5,"sellable":4,"reserved":1,"in_transit":0,"unsellable":0,"observed_at":"2026-12-20T00:00:00Z"}],
+  "sales": [{"store":"demo","sku":"001","warehouse_id":"w1","scheme":"fbs","window_days":30,"effective_days":20,"units":10,"complete":true,"source":"synthetic_sales","observed_at":"2026-12-20T00:00:00Z"}],
+  "inbound": [{"store":"demo","sku":"001","warehouse_id":"w1","scheme":"fbs","batch_id":"batch-1","eta_days":10,"quantity":5,"observed_at":"2026-12-20T00:00:00Z"}],
+  "supplies": [{"store":"demo","supply_id":"s1","bundle_id":"b1","status":"accepting","items":[{"sku":"001","quantity":3}],"acceptance":[{"sku":"001","expected":3,"received":2,"difference":-1}],"label_refs":["local-label.pdf"],"observed_at":"2026-12-20T00:00:00Z"}],
+  "supply_capabilities": [{"store":"demo","warehouse_id":"w1","actions":["book","create"],"slots":["slot1"],"observed_at":"2026-12-20T00:00:00Z"}],
+  "completeness": {"demo":{"prices":true,"history":true,"promotions":true,"promo_candidates":true,"promo_members":true,"promo_pending":true,"promo_auto":true,"discounts":true,"warehouses":true,"stocks":true,"supplies":true,"sales":true,"inbound":true,"supply_capabilities":true}}
+}

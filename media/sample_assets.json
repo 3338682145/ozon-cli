@@ -1,0 +1,8 @@
+{
+  "source": "synthetic", "batch": "demo",
+  "items": [{
+    "sku": "001", "source": "synthetic", "authorized": true,
+    "originals": ["https://example.invalid/a.png"],
+    "keywords": ["demonstration"], "proposed_selling_points": ["Requires product-fact review"]
+  }]
+}

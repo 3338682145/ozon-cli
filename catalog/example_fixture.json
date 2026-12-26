@@ -1,0 +1,28 @@
+{
+  "fixture_notice": "Synthetic local data; no platform measurement",
+  "products_complete": true,
+  "products": [
+    {"store":"demo","sku":"001","offer_id":"demo-a","product_id":"00011","title":"Toy","brand":"Demo","category_id":"toys","type_id":"toy","visibility":"visible","version":"v1","observed_at":"2026-12-27T09:00:00Z","attrs":{"4191":"Synthetic toy description","23171":["toy"],"material":"plastic","color":"red"},"media":{"images":["local:toy.jpg"]},"prices":{"price":"100.00","currency":"RUB"},"stocks":null,"source_errors":{"stocks":"synthetic_source_failure"},"model_info":{"model_id":"m1"},"variant_values":{"color":"red"},"status":{"state":"visible"},"rating":{"score":"85","scale":"100"},"errors":[],"moderation":"approved","documents":"pending_review","price_quarantine":false,"sellability":{"sellable":false,"reason":"stock_unavailable"}},
+    {"store":"demo","sku":"002","offer_id":"demo-b","product_id":"00012","title":"Toy blue","brand":"Demo","category_id":"toys","type_id":"toy","visibility":"archived","observed_at":"2026-12-27T09:00:00Z","attrs":{"4191":"Blue toy","color":"blue"},"model_info":{"model_id":"m2"},"variant_values":{"color":"blue"}},
+    {"store":"demo","sku":"003","offer_id":"shirt-a","product_id":"00013","title":"Shirt","brand":"Demo","category_id":"clothes","type_id":"shirt","visibility":"visible","observed_at":"2026-12-27T09:00:00Z","attrs":{"4191":"Synthetic shirt description","23171":["shirt"],"fabric":"cotton","size":"S"},"media":{"images":[]},"stocks":{"available":2},"model_info":{"model_id":"m3"},"status":{"state":"visible"}},
+    {"store":"other","sku":"001","offer_id":"demo-a","product_id":"09999","title":"Unrelated other store"}
+  ],
+  "categories":[
+    {"category_id":"root","parent_id":null,"name":"Catalog","language":"ru"},
+    {"category_id":"toys","parent_id":"root","name":"Toys","language":"ru"},
+    {"category_id":"clothes","parent_id":"root","name":"Clothes","language":"ru"}
+  ],
+  "category_schemas":[
+    {"category_id":"toys","type_id":"toy","language":"ru","observed_at":"2026-12-27T09:00:00Z","certificate_required":true,"attributes":[{"id":"color","required":true,"dictionary":true,"values":[{"id":"red","value":"Red"},{"id":"blue","value":"Blue"}]},{"id":"4191","required":true,"unit":null,"complex_id":null},{"id":"material","required":false,"unit":null}],"variant_rule":{"attribute_id":"9048","attribute_9048_applicable":true,"aspects":["color"]}},
+    {"category_id":"clothes","type_id":"shirt","language":"ru","attributes":[{"id":"size","required":true,"dictionary":true,"values":[{"id":"S","value":"Small"}]}],"variant_rule":{"aspects":["size"]}}
+  ],
+  "listing_tasks":[
+    {"store":"demo","task_id":"task-a","items":[{"sku":"001","offer_id":"demo-a","product_id":"00011","state":"accepted"},{"sku":"002","offer_id":"demo-b","product_id":"00012","state":"rejected","errors":[{"code":"invalid_content"}]}]}
+  ],
+  "listing_observations":[
+    {"store":"demo","sku":"001","offer_id":"demo-a","product_id":"00011","task_id":"task-a","elapsed_seconds":0,"observed_at":"2026-12-27T09:00:00Z","actual":{"store":"demo","sku":"001","offer_id":"demo-a","product_id":"00011","title":"Toy","attrs":{"4191":"Synthetic toy description","23171":["toy"],"material":"plastic","color":"red"}}},
+    {"store":"demo","sku":"001","offer_id":"demo-a","product_id":"00011","task_id":"task-a","elapsed_seconds":30,"observed_at":"2026-12-27T09:00:30Z","actual":{"store":"demo","sku":"001","offer_id":"demo-a","product_id":"00011","title":"New Toy","attrs":{"4191":"Synthetic toy description","23171":["toy"],"material":"plastic","color":"red"}}}
+  ],
+  "canary_verifications":[{"store":"demo","batch":"batch-demo","verified":true,"evidence":{"source":"synthetic_readback","task_id":"canary-demo"}}],
+  "history":[]
+}
