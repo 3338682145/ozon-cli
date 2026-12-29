@@ -1,4 +1,4 @@
-"""Synthetic regressions for the supplied 14 Seller read endpoints; no process/network."""
+"""Synthetic regressions for dedicated Seller read endpoints; no process/network."""
 import copy
 import unittest
 from unittest.mock import patch
@@ -14,6 +14,7 @@ CASES = {
     'WarehouseListV2': ('POST', '/v2/warehouse/list', {'limit': 100, 'cursor': '', 'warehouse_ids': [1]}),
     'SupplyOrderList': ('POST', '/v3/supply-order/list', {'filter': {}, 'limit': 100, 'sort_by': 'CREATED_AT', 'sort_dir': 'ASC'}),
     'SupplyOrderGet': ('POST', '/v3/supply-order/get', {'order_ids': [1]}),
+    'SupplyOrderBundle': ('POST', '/v1/supply-order/bundle', {'bundle_ids': ['synthetic-bundle'], 'limit': 100}),
     'PostingAPI_GetFboPostingList': ('POST', '/v2/posting/fbo/list', {'filter': {'since': '2026-12-01T00:00:00Z', 'to': '2026-12-02T00:00:00Z'}, 'limit': 100, 'offset': 0, 'translit': False, 'with': {'financial_data': True}}),
     'PostingAPI_GetFboPosting': ('POST', '/v2/posting/fbo/get', {'posting_number': '001-01', 'translit': True}),
     'PostingAPI_GetFbsPostingUnfulfilledList': ('POST', '/v3/posting/fbs/unfulfilled/list', {'filter': {}, 'limit': 100, 'offset': 0}),
@@ -60,7 +61,7 @@ class BusinessReadTests(unittest.TestCase):
         self.addCleanup(transport.stop)
 
     def test_all_endpoints_exact_metadata_and_one_request(self):
-        self.assertEqual(len(CASES), 14)
+        self.assertEqual(len(CASES), 15)
         for op, (_, _, params) in CASES.items():
             with self.subTest(op=op):
                 self.calls.clear()
@@ -121,6 +122,36 @@ class BusinessReadTests(unittest.TestCase):
             with self.subTest(op=op, params=params), self.assertRaises(m.AdapterError):
                 m.seller_read('demo', op, params)
         self.assertEqual(self.calls, [])
+
+    def test_bundle_strict_schema_zero_transport(self):
+        valid = {'bundle_ids': ['synthetic'], 'limit': 100}
+        bad = [
+            {**valid, 'limit': x} for x in (0, 101, 1000, True, '100')
+        ] + [{**valid, 'bundle_ids': x} for x in ([], ['b1', 'b2'], [1], [''], ['x\n'])]
+        bad += [{**valid, 'last_id': 1}, {**valid, 'query': 'sku'},
+                {**valid, 'confirm_write': True}, {**valid, 'item_tags_calculation': {}}]
+        for params in bad:
+            with self.subTest(params=params), self.assertRaises(m.AdapterError):
+                m.seller_read('demo', 'SupplyOrderBundle', params)
+        with self.assertRaises(m.AdapterError):
+            m.seller_read('demo', 'SupplyOrderGet', {'order_ids': list(range(1, 52))})
+        self.assertEqual(self.calls, [])
+
+    def test_bundle_unsafe_missing_unknown_metadata_and_describe_failure_fail_closed(self):
+        params = {'bundle_ids': ['synthetic'], 'limit': 100}
+        for safety in ('write', 'destructive', 'unknown', None, True):
+            self.calls.clear()
+            self.overrides = {'safety': safety}
+            with self.subTest(safety=safety), self.assertRaises(m.AdapterError):
+                m.seller_read('demo', 'SupplyOrderBundle', params)
+            self.assertEqual(self.calls, [('ozon_describe_method', {'operation_id': 'SupplyOrderBundle'})])
+        self.calls.clear()
+        self.overrides = {}
+        self.failure = RuntimeError('PRIVATE')
+        with self.assertRaises(m.AdapterError) as caught:
+            m.seller_read('demo', 'SupplyOrderBundle', params)
+        self.assertNotIn('PRIVATE', str(caught.exception))
+        self.assertEqual(len(self.calls), 1)
 
     def test_optional_candidates_empty_and_original_call_not_widened(self):
         m.seller_read('demo', 'ActionsCandidates', {})

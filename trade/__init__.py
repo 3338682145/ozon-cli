@@ -24,6 +24,7 @@ _register('warehouse', 'list', 'F01', 'R', 'store', 'warehouse list --store demo
 _register('stock', 'show history', 'F01', 'R', _ID+' warehouse-id scheme', 'stock show --store demo --sku 001 --scheme fbs')
 _register('stock', 'set', 'F02', 'W', _ID+' warehouse-id scheme quantity', 'stock set --store demo --sku 001 --warehouse-id w1 --scheme fbs --quantity 0')
 _register('supply', 'list show items acceptance', 'F03', 'R', 'store supply-id bundle-id status all', 'supply items --store demo --supply-id s1')
+COMMANDS['supply list']['options'] += ['filter', 'sort-by', 'sort-dir', 'with-items']
 _register('stock', 'coverage', 'F04', 'R', _ID+' warehouse-id scheme window inbound lead-days scenario', 'stock coverage --store demo --sku 001 --window 30 --inbound exclude')
 _register('supply', 'preview', 'F05', 'P', 'store action warehouse-id items slot', 'supply preview --store demo --action create --warehouse-id w1 --items items.json')
 _register('warehouse', 'preview', 'F05', 'P', 'store draft', 'warehouse preview --store demo --draft warehouse.json')
@@ -257,7 +258,10 @@ def handle(command, options, row, data):
     if domain == 'supply':
         if verb != 'list' and not (row.get('supply_id') or row.get('bundle_id')):
             raise ValueError('须提供 supply-id 或 bundle-id')
-        supplies = [x for x in _rows(data, 'supplies') if x.get('store') == store and all(k not in row or x.get(k) == row[k] for k in ('supply_id', 'bundle_id', 'status'))]
+        # Seller adapter already validates scope/state and reports changed or
+        # unknown states as gaps. Do not hide those records with local filters.
+        filters = () if row.get('live') == 'seller' else ('supply_id', 'bundle_id', 'status')
+        supplies = [x for x in _rows(data, 'supplies') if x.get('store') == store and all(k not in row or x.get(k) == row[k] for k in filters)]
         if verb in ('items', 'acceptance'):
             missing = [x.get('supply_id') for x in supplies if verb not in x]
             result = _listing(row, data, 'supplies', supplies)

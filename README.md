@@ -12,4 +12,4 @@
 
 ## 接口边界
 
-[入口](bin/README_launcher.md)的 fbo 别名用于销售订单。送仓单使用 [supply 命令](trade/README.md)，真实读取需显式指定店铺和来源，受[只读适配器](trade_reads/README.md)限制。当前线上商品包明细尚未接通。禁止将生产密钥、原始订单或本机维护资料写入仓库和 issue。
+[入口](bin/README_launcher.md)的 fbo 别名用于销售订单。送仓单使用 [supply 命令](trade/README.md)，真实读取需显式指定店铺和来源，受[只读适配器](trade_reads/README.md)限制。已实现受安全闸门约束的多商品包/分页读取；当前 MCP 将 Bundle 标为 write，真实商品明细仍被阻塞且件数为未知，详见 [FBO 送仓查询](trade_reads/FBO_SUPPLY.md)。禁止将生产密钥、原始订单或本机维护资料写入仓库和 issue。

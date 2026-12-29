@@ -1,5 +1,9 @@
 # trade · E01–E06 / F01–F05
 
+送仓单的 Seller 实时来源另见 [FBO 只读查询](../trade_reads/FBO_SUPPLY.md)：
+`--live seller` 支持列表状态/排序/过滤和多包分页；当前 Bundle safety=write，
+实际商品读取仍阻塞。下文数据契约与本地切片说明仅适用于离线快照。
+
 Python 3.12 标准库；本目录就是 `trade` 包。导出 `COMMANDS` 与同步 `handle(command, options, row, data)`。无网络、凭据、安装、共享状态写入或发送器。只读本地快照，不将夹具称为平台实测。W 只返回单个确定性业务请求，交给 core/safety；不处理确认、不执行模拟、更不真实执行。R/P 明确拒绝 apply。不注册 J04 `price simulate`，该动作由 finance 负责。
 
 ## 来源与替代边界
