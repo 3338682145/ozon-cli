@@ -1,5 +1,10 @@
 # 第二轮：专用 Seller 只读白名单补齐
 
+供货后续补充：`SupplyOrderBundle` 的专用契约仅接受一个已核实 bundle_id、
+limit 1..100 与可选 last_id；仍必须运行时 describe safety=read，当前 write 则零业务执行。
+`SupplyOrderGet` 每批最多50单。详见 [接口证据及当前阻塞](../trade_reads/FBO_SUPPLY.md)。
+以下其余内容为第二轮快照记录，供货参数上限与验证以本段补充为准。
+
 ## 实际修改
 
 - `__init__.py`：仅扩展 `seller_read` 的独立业务读取注册表和参数验证；原 `OPERATIONS` 四项、`call` 白名单、`collect` 及其返回约定均未改动。

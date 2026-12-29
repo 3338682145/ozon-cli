@@ -117,21 +117,27 @@ class TradeReadsTests(unittest.TestCase):
         self.assertEqual(meta['status'], 'partial')
 
     def test_supply_list_parameters_and_id_projection(self):
-        _, meta, mock = self.collect('supply list', [])
-        self.assertEqual(meta['status'], 'blocked')
-        mock.assert_not_called()
-        data, meta, mock = self.collect('supply list', [{'order_ids': [12, 13], 'last_id': ''}], filter={}, sort_by='CREATED_AT')
-        self.assertEqual(mock.call_args.args, ('demo', 'SupplyOrderList', {'filter': {}, 'sort_by': 'CREATED_AT', 'limit': 100}))
+        data, meta, mock = self.collect('supply list', [
+            {'order_ids': [12, 13], 'last_id': ''},
+            {'orders': [{'order_id': 12, 'state': 'IN_TRANSIT'}, {'order_id': 13, 'state': 'READY_TO_SUPPLY'}]}],
+            filter={'states': ['IN_TRANSIT', 'READY_TO_SUPPLY']}, sort_by='ORDER_CREATION')
+        self.assertEqual(mock.call_args_list[0].args, ('demo', 'SupplyOrderList', {
+            'filter': {'states': ['IN_TRANSIT', 'READY_TO_SUPPLY']}, 'sort_by': 'ORDER_CREATION', 'sort_dir': 'DESC', 'limit': 100}))
         self.assertEqual([x['supply_id'] for x in data['supplies']], ['12', '13'])
-        self.assertEqual(meta['status'], 'partial')
+        self.assertEqual(meta['status'], 'ok')
 
     def test_supply_get_does_not_leak_or_invent_sections(self):
         for command in ('supply show', 'supply items', 'supply acceptance'):
-            data, meta, mock = self.collect(command, [{'orders': [{'order_id': 12, 'state': 'ACCEPTANCE', 'buyer': {'phone': 'PRIVATE'}}]}], supply_id='12')
+            data, meta, mock = self.collect(command, [{'orders': [{'order_id': 12, 'state': 'ACCEPTANCE_AT_STORAGE_WAREHOUSE', 'buyer': {'phone': 'PRIVATE'}}]}], supply_id='12')
             self.assertEqual(mock.call_args.args, ('demo', 'SupplyOrderGet', {'order_ids': [12]}))
             self.assertEqual(meta['status'], 'ok' if command == 'supply show' else 'partial')
             self.assertNotIn('PRIVATE', str(data))
-            self.assertNotIn('items', data['supplies'][0])
+            if command == 'supply items':
+                self.assertEqual(data['supplies'][0]['items'], [])
+                self.assertFalse(data['supplies'][0]['items_complete'])
+                self.assertIsNone(data['supplies'][0]['quantity_total'])
+            else:
+                self.assertNotIn('items', data['supplies'][0])
             self.assertNotIn('acceptance', data['supplies'][0])
 
     def test_resumed_cursor_not_full_dataset(self):

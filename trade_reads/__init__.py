@@ -91,8 +91,11 @@ def collect(command, options, row):
         meta['operations'].append(operation)
         try:
             response = seller_read(store, operation, params)
-        except AdapterError:
+        except AdapterError as exc:
+            # Only this fixed adapter code is safe to distinguish publicly.
             # Never echo transport error text; it may contain sensitive context.
+            if operation == 'SupplyOrderBundle' and str(exc) == 'method_metadata_not_approved':
+                raise _Unavailable('bundle_method_metadata_not_approved') from None
             raise _Unavailable('seller_read_unavailable_or_denied') from None
         meta['pages'] += 1
         return _body(response)
@@ -270,36 +273,10 @@ def collect(command, options, row):
                 record['warehouse_id'] = str(wid)
                 out.append(record)
             save('warehouses', out, complete)
-        elif command == 'supply list':
-            # Never invent required enums/filter schema absent from the supplied index.
-            if not isinstance(args.get('filter'), dict) or not args.get('sort_by'):
-                raise _Unavailable('explicit_supply_filter_and_sort_by_required')
-            sort_by = _text(args['sort_by'], 'sort_by')
-            params = {'filter': deepcopy(args['filter']), 'sort_by': sort_by}
-            if 'sort_dir' in args:
-                params['sort_dir'] = _text(args['sort_dir'], 'sort_dir')
-            # List is IDs only; bounded detail retrieval is separate supply show.
-            output, complete = _supply_ids(fetch, params, limit, max_pages, cursor, meta, missing)
-            save('supplies', [stamp({'supply_id': str(x)}) for x in output], complete)
-            missing('supply_list_ids_only_status_and_details_unavailable')
         else:
-            if not args.get('supply_id'):
-                raise _Unavailable('supply_id_required_bundle_only_not_supported')
-            ident = _text(args['supply_id'], 'supply_id')
-            order_id = _integer(ident, 'supply_id')
-            orders = _records(fetch('SupplyOrderGet', {'order_ids': [order_id]}), 'orders')
-            matches = [x for x in orders if str(x.get('order_id', x.get('id', ''))) == ident]
-            if len(matches) != 1:
-                raise _Unavailable('supply_missing_ambiguous_or_identifier_conflict')
-            record = stamp(_project(matches[0], ('state', 'created_date', 'order_number')))
-            record['supply_id'] = ident
-            if 'state' in record:
-                record['status'] = record.pop('state')
-            save('supplies', [record], True)
-            if command in ('supply items', 'supply acceptance'):
-                missing('supply_section_not_available_in_allowlisted_get')
-            if args.get('bundle_id'):
-                missing('bundle_membership_not_verified')
+            from .supply import collect as collect_supply
+            output, complete = collect_supply(command, args, fetch, stamp, limit, max_pages, cursor, meta, missing)
+            save('supplies', output, complete)
     except _Unavailable as exc:
         missing(str(exc))
     business_keys = [k for k in data if k != 'completeness']
@@ -320,13 +297,15 @@ def _supply_ids(fetch, params, limit, max_pages, cursor, meta, missing):
         try:
             body = fetch('SupplyOrderList', request)
             ids = body.get('order_ids') if isinstance(body, dict) else None
-            if not isinstance(ids, list) or any(type(x) not in (str, int) or not str(x).isascii() or not str(x).isdigit() for x in ids):
+            if not isinstance(ids, list) or any(type(x) not in (str, int) or not str(x).isascii() or not str(x).isdigit() or not 0 < int(x) < 2**63 for x in ids):
                 raise _Unavailable('supply_order_ids_missing_or_invalid')
         except _Unavailable as exc:
             missing(str(exc))
             break
-        output.extend(x for x in ids if str(x) not in {str(y) for y in output})
-        next_token = body.get('last_id', '')
+        # Order IDs are numeric (unlike offer IDs/SKUs). Normalize aliases
+        # before deduplication so "012" and 12 cannot duplicate an order.
+        output.extend(int(x) for x in ids if int(x) not in output)
+        next_token = body.get('last_id')
         if not isinstance(next_token, str):
             missing('invalid_next_cursor')
             break

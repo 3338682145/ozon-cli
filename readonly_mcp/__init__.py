@@ -249,6 +249,7 @@ _BUSINESS_READS = {
     'WarehouseListV2': ('/v2/warehouse/list', ('limit',), {'limit': 'integer', 'cursor': 'string', 'warehouse_ids': 'array'}),
     'SupplyOrderList': ('/v3/supply-order/list', ('filter', 'limit', 'sort_by'), {'filter': 'object', 'last_id': 'string', 'limit': 'integer', 'sort_by': 'enum', 'sort_dir': 'enum'}),
     'SupplyOrderGet': ('/v3/supply-order/get', ('order_ids',), {'order_ids': 'array'}),
+    'SupplyOrderBundle': ('/v1/supply-order/bundle', ('bundle_ids', 'limit'), {'bundle_ids': 'array', 'limit': 'integer', 'last_id': 'string'}),
     'PostingFbsList': ('/v4/posting/fbs/list', ('cursor', 'filter', 'limit'), {'cursor': 'string', 'filter': 'object', 'limit': 'integer'}),
     'PostingFboList': ('/v3/posting/fbo/list', ('cursor', 'filter', 'limit'), {'cursor': 'string', 'filter': 'object', 'limit': 'integer'}),
     'PostingAPI_GetFboPostingList': ('/v2/posting/fbo/list', ('limit', 'filter'), {'dir': 'string', 'filter': 'object', 'limit': 'integer', 'offset': 'integer', 'translit': 'boolean', 'with': 'object'}),
@@ -449,8 +450,25 @@ def _read_params(operation_id, params):
     _, required, allowed = _SELLER_READS[operation_id]
     if set(params) - allowed or any(key not in params for key in required):
         raise AdapterError('invalid_seller_params')
+    if operation_id == 'SupplyOrderBundle':
+        # Deliberately one verified bundle per request: items have no bundle_id.
+        # No query/tag calculation or confirmation knobs. Runtime describe must
+        # still say safety=read; adding this contract does not approve a write.
+        bundles = params['bundle_ids']
+        if (not isinstance(bundles, list) or len(bundles) != 1
+                or not isinstance(bundles[0], str) or not bundles[0].strip()
+                or len(bundles[0]) > 256 or any(ord(c) < 32 for c in bundles[0])
+                or type(params['limit']) is not int or not 1 <= params['limit'] <= 100):
+            raise AdapterError('invalid_seller_params')
+        if 'last_id' in params:
+            value = params['last_id']
+            if not isinstance(value, str) or len(value) > 4096 or any(ord(c) < 32 for c in value):
+                raise AdapterError('invalid_seller_params')
+        return
     if operation_id in _BUSINESS_READS:
         _business_params(operation_id, params)
+        if operation_id == 'SupplyOrderGet' and len(params['order_ids']) > 50:
+            raise AdapterError('invalid_seller_params')
         if operation_id in _CURSOR_POSTINGS:
             _cursor_posting_params(params)
         if operation_id == 'GetFinanceAccrualByDay':
