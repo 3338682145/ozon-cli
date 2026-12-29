@@ -1,8 +1,0 @@
-{
-  "store": "demo", "sku": "001", "current_version": "synthetic-v1",
-  "videos": ["https://example.invalid/demo.mp4"],
-  "rich": {
-    "content": {"blocks": [{"image": "https://example.invalid/a.png", "text": "Synthetic fact-free demonstration"}]},
-    "references": ["https://example.invalid/a.png"]
-  }
-}

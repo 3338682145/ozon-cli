@@ -1,0 +1,27 @@
+{
+  "offer_id": "O1",
+  "name": "demo",
+  "price": "100",
+  "currency_code": "RUB",
+  "vat": "0",
+  "dimension_unit": "mm",
+  "weight_unit": "g",
+  "weight": 120,
+  "width": 12,
+  "height": 13,
+  "depth": 14,
+  "description_category_id": 7,
+  "type_id": 8,
+  "primary_image": "https://cdn.example.org/1.jpg",
+  "images": [],
+  "attributes": [
+    {
+      "id": 11,
+      "values": [
+        {
+          "dictionary_value_id": 20
+        }
+      ]
+    }
+  ]
+}

@@ -1,7 +1,0 @@
-{
-  "store": "demo", "sku": "001",
-  "items": [
-    {"position": 1, "role": "main", "url": "https://example.invalid/b.png", "source": "synthetic"},
-    {"position": 2, "role": "secondary", "url": "https://example.invalid/a.png", "source": "synthetic"}
-  ]
-}

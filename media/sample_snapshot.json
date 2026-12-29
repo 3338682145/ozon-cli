@@ -1,5 +1,0 @@
-{
-  "store": "demo", "sku": "001", "current_version": "synthetic-v1",
-  "snapshot_version": "synthetic-v0",
-  "images": ["https://example.invalid/old.png", "https://example.invalid/b.png"]
-}

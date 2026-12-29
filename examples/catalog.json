@@ -1,0 +1,19 @@
+{
+  "complete": true,
+  "description_category_id": 7,
+  "type_id": 8,
+  "attributes": [
+    {
+      "id": 11,
+      "is_required": true,
+      "dictionary_value_ids": [
+        20,
+        21
+      ]
+    }
+  ],
+  "qualification": {
+    "offer_id": "O1",
+    "status": "not_required"
+  }
+}

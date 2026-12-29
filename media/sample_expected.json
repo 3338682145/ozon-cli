@@ -1,5 +1,0 @@
-{
-  "store": "demo", "sku": "001",
-  "images": ["https://example.invalid/a.png", "https://example.invalid/b.png"],
-  "local_files": {}
-}

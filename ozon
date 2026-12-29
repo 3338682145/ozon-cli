@@ -1,0 +1,5 @@
+#!/bin/sh
+entry=$(/bin/realpath "$0") || exit 1
+cli="${entry%/*}/cli.py"
+[ -f "$cli" ] && [ -r "$cli" ] || exit 1
+exec "$HOME/work/ozon-mcp/.venv/bin/python" -B "$cli" "$@"
