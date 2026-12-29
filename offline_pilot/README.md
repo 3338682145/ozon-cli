@@ -1,13 +1,13 @@
 # 复验两店离线采集
 
-在 macOS 的仓库根目录运行。需要已安装的 MCP Python 环境和当前系统用户目录中的 `work/ozon-runtime/data/bin/ozondata`。缺少导入器时测试失败。
+在仓库根目录使用 Python 3.11+。默认测试启动独立的 Python 模拟导入进程，使用真实临时 SQLite 库，验证快照、进程中断、回执和去重。此模式无需安装 OzonData，也不能证明真实导入器兼容。
 
-```sh
-PY="$HOME/work/ozon-mcp/.venv/bin/python"
-POLICY='(version 1)(allow default)(deny network*)'
-sandbox-exec -p "$POLICY" "$PY" -B -m offline_pilot
-sandbox-exec -p "$POLICY" "$PY" -B -m unittest -v offline_pilot.test_pilot
-```
+    python3 -B -m unittest -v offline_pilot.test_pilot
+
+要验证实际导入器，请将 `OZON_DATA_BIN` 设为受信的 ozondata 可执行文件绝对路径，或使用兼容默认路径。以下两条命令缺少真实导入器时都会失败。
+
+    python3 -B -m offline_pilot
+    OZON_PILOT_INTEGRATION=1 python3 -B -m unittest -v offline_pilot.test_pilot
 
 第一条演练命令在一个独立临时目录内跑两轮。退出时清理该目录，再执行会开始新的演练。脚本只使用合成店铺和本地接口契约，不读取店铺配置。它通过 `cli.main` 调用 `--machine`，在网关传输处返回合成响应。只有入库阶段调用本机 OzonData，子进程的 `HOME` 和 `OZON_DATA_HOME` 均指向临时目录。
 

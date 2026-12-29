@@ -68,9 +68,8 @@ class SupplyBoundaryTests(unittest.TestCase):
         cls.descriptions = {
             op: copy.deepcopy(asset['methods'][op]) for op in ROUTES.values()
         }
-        # contracts.json intentionally omits prose. ops.txt records this exact
-        # installed safety heuristic; do not mislabel the bundle as safety=read.
-        cls.descriptions['SupplyOrderBundle']['safety_reason'] = BUNDLE_REASON
+        if cls.descriptions['SupplyOrderBundle'].get('safety_reason') != BUNDLE_REASON:
+            raise AssertionError('Missing reviewed supply bundle heuristic')
 
     def setUp(self):
         self.requests = []

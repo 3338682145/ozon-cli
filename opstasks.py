@@ -4,6 +4,8 @@ from __future__ import annotations
 import json
 import math
 from pathlib import Path
+
+import runtime_config
 import re
 import subprocess
 import sys
@@ -29,11 +31,7 @@ class UsageError(ValueError):
 
 
 def _paths():
-    home = Path.home()
-    root = Path(__file__).resolve().parent
-    installed = root.parent.name == "releases" or (root / "release.json").exists()
-    engine = root / "deps/ops/engine.py" if installed else home / "Workspace/OzonOps/engine.py"
-    return engine, home / ".local/share/OzonOps/tasks.sqlite3"
+    return runtime_config.ops_paths()
 
 
 def _options(command, argv):

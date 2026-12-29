@@ -7,6 +7,7 @@ import sys
 import json
 import multiprocessing
 import os
+from pathlib import Path
 import sqlite3
 import unittest
 from unittest.mock import patch
@@ -27,8 +28,17 @@ def lose_reply(job):
 
 class PilotTest(unittest.TestCase):
     def setUp(self):
-        self.job = self.enterContext(pilot.rehearsal())
+        # Integration mode deliberately fails if the real dependency is unavailable.
+        fixture = Path(__file__).resolve().with_name('fixture_importer.py')
+        command = (sys.executable, '-IBS', str(fixture))
+        integration = os.environ.get('OZON_PILOT_INTEGRATION') == '1'
+        self.job = self.enterContext(pilot.rehearsal(importer=None if integration else command))
         self.home = self.job.home
+
+    def test_missing_real_binary_never_falls_back_to_fixture(self):
+        with patch.dict(os.environ, {'OZON_DATA_BIN': str(self.home / 'missing')}):
+            with self.assertRaisesRegex(FileNotFoundError, 'OZON_DATA_BIN'), pilot.rehearsal():
+                self.fail('must require a real importer')
 
     def test_empty_database_after_interruption_can_resume(self):
         self.job.db.parent.mkdir()

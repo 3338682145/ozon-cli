@@ -27,7 +27,8 @@ ADDED = {
 
 def description(op=OP):
     api, method, path, safety = c.METHODS[op]
-    return {'operation_id': op, 'api': api, 'method': method, 'path': path, 'safety': safety,
+    reason = {'safety_reason': c.SUPPLY_BUNDLE_REASON} if op == 'SupplyOrderBundle' else {}
+    return {**reason, 'operation_id': op, 'api': api, 'method': method, 'path': path, 'safety': safety,
             'request_schema': {'type': 'object', 'properties': {
                 'limit': {'type': 'integer'}, 'filter': {'type': 'object', 'properties': {
                     'status': {'type': 'string'}}}}, 'required': ['limit']},
@@ -590,7 +591,8 @@ class CompareFileTests(unittest.TestCase):
         self.reader = patch.object(c, '_read', side_effect=lambda name: deepcopy(self.old))
         self.reader.start()
         self.addCleanup(self.reader.stop)
-        self.gateway = patch('gateway.Gateway', side_effect=AssertionError('must stay offline'))
+        # Modules imported during dispatch must retain the actual Gateway class.
+        self.gateway = patch('gateway.Gateway.__init__', side_effect=AssertionError('must stay offline'))
         self.gateway.start()
         self.addCleanup(self.gateway.stop)
 

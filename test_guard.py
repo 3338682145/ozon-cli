@@ -550,6 +550,29 @@ class GuardTests(unittest.TestCase):
         self.module.verified = {'ok': True}
         self.assertEqual(self.apply(self.preview())['status'], 'unknown')
 
+    def test_wait_keeps_lock_and_stops_before_another_read_if_account_changes(self):
+        self.module.extra = {'op': 'ProductAPI_ImportProductsV3'}
+        preview = self.preview()
+        observed = []
+
+        def change_account(_):
+            observed.append((guard.status('shop', preview['intent_id'])['status'],
+                             self.rows('intents')[0][-1], self.rows('audit')[-1][2],
+                             self.rows('receipts')[0][1]))
+            self.g._env['OZON_CLIENT_ID'] = 'different-account'
+
+        def verify(*args, wait):
+            wait(1)
+            observed.append('read again')
+            return True
+
+        with patch.object(self.module, 'verify', side_effect=verify), patch(
+                'guard.time.sleep', side_effect=change_account):
+            result = self.apply(preview)
+        self.assertEqual(observed, [('rejected', 'sending', 'waiting', '12345')])
+        self.assertEqual(result['status'], 'unknown')
+        self.assertEqual(self.g.calls, 1)
+
     def test_sending_is_committed_before_transport_and_crash_is_uncertain(self):
         preview = self.preview()
         def inspect():

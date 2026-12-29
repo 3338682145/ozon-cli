@@ -8,15 +8,14 @@ from hashlib import sha256
 import json
 import os
 from pathlib import Path
-import pwd
 import sqlite3
 import subprocess
 from tempfile import TemporaryDirectory
 
+import runtime_config
 import windows
 from . import synthetic
 
-BINARY = Path(pwd.getpwuid(os.getuid()).pw_dir) / 'work/ozon-runtime/data/bin/ozondata'
 AS_OF = datetime.fromisoformat('2026-01-02T00:15:00+03:00')
 KINDS = ('stock', 'price', 'fbs', 'fbo')
 
@@ -139,9 +138,9 @@ def collect(home, ready, store, period):
     return batch, counts, hashes, collected
 
 
-def ingest(home, batch, snapshots, lock_fd):
+def ingest(command, home, batch, snapshots, lock_fd):
     # If the collector exits mid-import, keep the lock through child exit.
-    result = subprocess.run([BINARY, 'ingest', '--batch', batch, '--cli-snapshots', snapshots],
+    result = subprocess.run([*command, 'ingest', '--batch', batch, '--cli-snapshots', snapshots],
                             cwd=home, env={'HOME': str(home), 'OZON_DATA_HOME': str(home),
                                            'TMPDIR': str(home)}, stdin=subprocess.DEVNULL,
                             capture_output=True, timeout=20, pass_fds=(lock_fd,))
@@ -181,6 +180,7 @@ def receipt(db, store, batch, expected, hashes):
 @dataclass(frozen=True)
 class _Pilot:
     home: Path
+    importer: tuple[str, ...]
 
     @property
     def db(self):
@@ -199,7 +199,7 @@ class _Pilot:
                 confirmed = receipt(self.db, store, batch, counts, hashes)
                 if confirmed is None:
                     require(not ready.exists())
-                    summary = ingest(self.home, batch, batch.parent / 'snapshots', lock.fileno())
+                    summary = ingest(self.importer, self.home, batch, batch.parent / 'snapshots', lock.fileno())
                     confirmed = receipt(self.db, store, batch, counts, hashes)
                     require(confirmed is not None and confirmed == summary)
                     result['ingested'] += 1
@@ -213,6 +213,12 @@ class _Pilot:
 
 
 @contextmanager
-def rehearsal():
+def rehearsal(*, importer=None):
+    if importer is None:
+        binary = runtime_config.data_bin()
+        if not binary.is_file() or not os.access(binary, os.X_OK):
+            raise FileNotFoundError('Set OZON_DATA_BIN to an executable ozondata path')
+        importer = (str(binary),)
+    require(type(importer) is tuple and importer and Path(importer[0]).is_absolute())
     with TemporaryDirectory(prefix='ozon-offline-') as tmp:
-        yield _Pilot(Path(tmp).resolve())
+        yield _Pilot(Path(tmp).resolve(), importer)

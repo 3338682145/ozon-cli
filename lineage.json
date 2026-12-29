@@ -1,0 +1,2843 @@
+{
+  "ActionsAutoAddProductsListV2": {
+    "path": "/v2/actions/auto-add/products/list",
+    "workflow_api_id": "24",
+    "workflows": [
+      "WF07",
+      "WF08"
+    ],
+    "consumers": [
+      {
+        "script": "preflight.py",
+        "commands": [
+          "promo audit"
+        ],
+        "required_fields": [
+          "products",
+          "total",
+          "products[].product_id",
+          "products[].price",
+          "products[].price.amount",
+          "products[].price.currency",
+          "products[].action_price_to_auto_add",
+          "products[].action_price_to_auto_add.amount",
+          "products[].action_price_to_auto_add.currency"
+        ],
+        "optional_fields": [
+          "products[].offer_id",
+          "products[].currency"
+        ],
+        "request_fields": [
+          "action_id",
+          "limit",
+          "auto_add_date",
+          "offset"
+        ],
+        "unverified_response_fields": [
+          "has_next",
+          "total_items"
+        ]
+      },
+      {
+        "script": "machine.py",
+        "commands": [
+          "api call"
+        ],
+        "required_fields": [
+          "products",
+          "total"
+        ],
+        "optional_fields": [],
+        "request_fields": [],
+        "unverified_response_fields": [
+          "has_next"
+        ]
+      }
+    ],
+    "unverified_fields": [
+      "has_next",
+      "total_items"
+    ]
+  },
+  "ActionsCandidates": {
+    "path": "/v2/actions/candidates",
+    "workflow_api_id": "27",
+    "workflows": [
+      "WF08"
+    ],
+    "consumers": [
+      {
+        "script": "preflight.py",
+        "commands": [
+          "promo audit"
+        ],
+        "required_fields": [
+          "products",
+          "total",
+          "products[].id",
+          "last_id",
+          "products[].price",
+          "products[].price.amount",
+          "products[].price.currency",
+          "products[].action_price",
+          "products[].action_price.amount",
+          "products[].action_price.currency"
+        ],
+        "optional_fields": [],
+        "request_fields": [
+          "action_id",
+          "limit",
+          "last_id"
+        ],
+        "unverified_response_fields": [
+          "has_next",
+          "products[].currency",
+          "total_items"
+        ]
+      },
+      {
+        "script": "trade.py",
+        "commands": [
+          "promo candidates",
+          "promo join"
+        ],
+        "required_fields": [
+          "products",
+          "products[].id",
+          "last_id"
+        ],
+        "optional_fields": [
+          "total"
+        ],
+        "request_fields": [
+          "action_id",
+          "limit",
+          "last_id"
+        ],
+        "unverified_response_fields": [
+          "has_next",
+          "total_items"
+        ]
+      }
+    ],
+    "unverified_fields": [
+      "has_next",
+      "products[].currency",
+      "total_items"
+    ]
+  },
+  "ActionsProducts": {
+    "path": "/v2/actions/products",
+    "workflow_api_id": "26",
+    "workflows": [
+      "WF08"
+    ],
+    "consumers": [
+      {
+        "script": "preflight.py",
+        "commands": [
+          "promo audit"
+        ],
+        "required_fields": [
+          "products",
+          "total",
+          "products[].id",
+          "last_id",
+          "products[].price",
+          "products[].price.amount",
+          "products[].price.currency",
+          "products[].action_price",
+          "products[].action_price.amount",
+          "products[].action_price.currency",
+          "products[].add_mode"
+        ],
+        "optional_fields": [],
+        "request_fields": [
+          "action_id",
+          "limit",
+          "last_id"
+        ],
+        "unverified_response_fields": [
+          "has_next",
+          "products[].currency",
+          "total_items"
+        ]
+      },
+      {
+        "script": "trade.py",
+        "commands": [
+          "promo members"
+        ],
+        "required_fields": [
+          "products",
+          "products[].id",
+          "last_id"
+        ],
+        "optional_fields": [
+          "total"
+        ],
+        "request_fields": [
+          "action_id",
+          "limit",
+          "last_id"
+        ],
+        "unverified_response_fields": [
+          "has_next",
+          "total_items"
+        ]
+      },
+      {
+        "script": "trade.py",
+        "commands": [
+          "promo join",
+          "promo update"
+        ],
+        "required_fields": [
+          "products",
+          "products[].id",
+          "last_id",
+          "products[].action_price",
+          "products[].action_price.amount",
+          "products[].action_price.currency"
+        ],
+        "optional_fields": [
+          "total",
+          "products[].stock"
+        ],
+        "request_fields": [
+          "action_id",
+          "limit",
+          "last_id"
+        ],
+        "unverified_response_fields": [
+          "has_next",
+          "total_items"
+        ]
+      }
+    ],
+    "unverified_fields": [
+      "has_next",
+      "products[].currency",
+      "total_items"
+    ]
+  },
+  "ActionsProductsUpdate": {
+    "path": "/v1/actions/products/update",
+    "workflow_api_id": null,
+    "workflows": [],
+    "consumers": [
+      {
+        "script": "trade.py",
+        "commands": [
+          "promo join",
+          "promo update"
+        ],
+        "required_fields": [
+          "active_product_ids",
+          "deactivated_product_ids",
+          "rejected",
+          "warnings"
+        ],
+        "optional_fields": [],
+        "request_fields": [
+          "action_id",
+          "products",
+          "products[].product_id",
+          "products[].action_price",
+          "products[].action_price.amount",
+          "products[].action_price.currency",
+          "products[].stock"
+        ]
+      }
+    ],
+    "unverified_fields": []
+  },
+  "ActivateCampaign": {
+    "path": "/api/client/campaign/{campaignId}/activate",
+    "workflow_api_id": null,
+    "workflows": [],
+    "consumers": [
+      {
+        "script": "ads.py",
+        "commands": [
+          "ads activate"
+        ],
+        "required_fields": [],
+        "optional_fields": [
+          "id",
+          "state"
+        ],
+        "request_fields": [
+          "campaignId"
+        ],
+        "unverified_response_fields": [
+          "campaignId"
+        ]
+      },
+      {
+        "script": "guard.py",
+        "commands": [
+          "ads activate"
+        ],
+        "required_fields": [],
+        "optional_fields": [],
+        "request_fields": [
+          "campaignId"
+        ],
+        "unverified_response_fields": [
+          "campaignId"
+        ]
+      }
+    ],
+    "unverified_fields": [
+      "campaignId"
+    ]
+  },
+  "AddProducts": {
+    "path": "/api/client/campaign/{campaignId}/products",
+    "workflow_api_id": null,
+    "workflows": [],
+    "consumers": [
+      {
+        "script": "ads.py",
+        "commands": [
+          "ads add"
+        ],
+        "required_fields": [],
+        "optional_fields": [],
+        "request_fields": [
+          "campaignId",
+          "bids",
+          "bids[].sku",
+          "bids[].bid"
+        ]
+      },
+      {
+        "script": "guard.py",
+        "commands": [
+          "ads add"
+        ],
+        "required_fields": [],
+        "optional_fields": [],
+        "request_fields": [
+          "campaignId"
+        ]
+      }
+    ],
+    "unverified_fields": [
+      "*"
+    ]
+  },
+  "CreateProductCampaignCPCV2": {
+    "path": "/api/client/campaign/cpc/v2/product",
+    "workflow_api_id": null,
+    "workflows": [],
+    "consumers": [
+      {
+        "script": "ads.py",
+        "commands": [
+          "ads create"
+        ],
+        "required_fields": [
+          "campaignId"
+        ],
+        "optional_fields": [],
+        "request_fields": [
+          "title",
+          "placement",
+          "productAutopilotStrategy",
+          "dailyBudget",
+          "weeklyBudget"
+        ]
+      },
+      {
+        "script": "guard.py",
+        "commands": [
+          "ads create"
+        ],
+        "required_fields": [],
+        "optional_fields": [
+          "campaignId"
+        ],
+        "request_fields": []
+      }
+    ],
+    "unverified_fields": []
+  },
+  "DeactivateCampaign": {
+    "path": "/api/client/campaign/{campaignId}/deactivate",
+    "workflow_api_id": null,
+    "workflows": [],
+    "consumers": [
+      {
+        "script": "ads.py",
+        "commands": [
+          "ads deactivate"
+        ],
+        "required_fields": [],
+        "optional_fields": [
+          "id",
+          "state"
+        ],
+        "request_fields": [
+          "campaignId"
+        ],
+        "unverified_response_fields": [
+          "campaignId"
+        ]
+      },
+      {
+        "script": "guard.py",
+        "commands": [
+          "ads deactivate"
+        ],
+        "required_fields": [],
+        "optional_fields": [],
+        "request_fields": [
+          "campaignId"
+        ],
+        "unverified_response_fields": [
+          "campaignId"
+        ]
+      }
+    ],
+    "unverified_fields": [
+      "campaignId"
+    ]
+  },
+  "DeleteProducts": {
+    "path": "/api/client/campaign/{campaignId}/products/delete",
+    "workflow_api_id": null,
+    "workflows": [],
+    "consumers": [
+      {
+        "script": "ads.py",
+        "commands": [
+          "ads remove"
+        ],
+        "required_fields": [],
+        "optional_fields": [],
+        "request_fields": [
+          "campaignId",
+          "sku"
+        ]
+      },
+      {
+        "script": "guard.py",
+        "commands": [
+          "ads remove"
+        ],
+        "required_fields": [],
+        "optional_fields": [],
+        "request_fields": [
+          "campaignId"
+        ]
+      }
+    ],
+    "unverified_fields": [
+      "*"
+    ]
+  },
+  "GetCampaignDailyStats": {
+    "path": "/api/client/statistics/daily",
+    "workflow_api_id": "50",
+    "workflows": [
+      "WF11"
+    ],
+    "consumers": [
+      {
+        "script": "business.py",
+        "commands": [
+          "ads stats"
+        ],
+        "required_fields": [],
+        "optional_fields": [],
+        "request_fields": [
+          "dateFrom",
+          "dateTo"
+        ],
+        "unverified_response_fields": [
+          "data",
+          "data[].clicks",
+          "data[].cost",
+          "data[].cpc",
+          "data[].ctr",
+          "data[].date",
+          "data[].day",
+          "data[].impressions",
+          "data[].moneySpent",
+          "data[].orders",
+          "data[].revenue",
+          "data[].sales",
+          "data[].spent",
+          "data[].sum",
+          "data[].views",
+          "result",
+          "result[].clicks",
+          "result[].cost",
+          "result[].cpc",
+          "result[].ctr",
+          "result[].date",
+          "result[].day",
+          "result[].impressions",
+          "result[].moneySpent",
+          "result[].orders",
+          "result[].revenue",
+          "result[].sales",
+          "result[].spent",
+          "result[].sum",
+          "result[].views",
+          "rows",
+          "rows[].clicks",
+          "rows[].cost",
+          "rows[].cpc",
+          "rows[].ctr",
+          "rows[].date",
+          "rows[].day",
+          "rows[].impressions",
+          "rows[].moneySpent",
+          "rows[].orders",
+          "rows[].revenue",
+          "rows[].sales",
+          "rows[].spent",
+          "rows[].sum",
+          "rows[].views",
+          "statistics",
+          "statistics[].clicks",
+          "statistics[].cost",
+          "statistics[].cpc",
+          "statistics[].ctr",
+          "statistics[].date",
+          "statistics[].day",
+          "statistics[].impressions",
+          "statistics[].moneySpent",
+          "statistics[].orders",
+          "statistics[].revenue",
+          "statistics[].sales",
+          "statistics[].spent",
+          "statistics[].sum",
+          "statistics[].views"
+        ]
+      },
+      {
+        "script": "gateway.py",
+        "commands": [
+          "api call"
+        ],
+        "required_fields": [],
+        "optional_fields": [],
+        "request_fields": [
+          "dateFrom",
+          "dateTo",
+          "campaignIds"
+        ]
+      },
+      {
+        "script": "gateway.py",
+        "commands": [
+          "ads stats"
+        ],
+        "required_fields": [],
+        "optional_fields": [],
+        "request_fields": [
+          "dateFrom",
+          "dateTo"
+        ]
+      }
+    ],
+    "unverified_fields": [
+      "data",
+      "data[].clicks",
+      "data[].cost",
+      "data[].cpc",
+      "data[].ctr",
+      "data[].date",
+      "data[].day",
+      "data[].impressions",
+      "data[].moneySpent",
+      "data[].orders",
+      "data[].revenue",
+      "data[].sales",
+      "data[].spent",
+      "data[].sum",
+      "data[].views",
+      "result",
+      "result[].clicks",
+      "result[].cost",
+      "result[].cpc",
+      "result[].ctr",
+      "result[].date",
+      "result[].day",
+      "result[].impressions",
+      "result[].moneySpent",
+      "result[].orders",
+      "result[].revenue",
+      "result[].sales",
+      "result[].spent",
+      "result[].sum",
+      "result[].views",
+      "rows",
+      "rows[].clicks",
+      "rows[].cost",
+      "rows[].cpc",
+      "rows[].ctr",
+      "rows[].date",
+      "rows[].day",
+      "rows[].impressions",
+      "rows[].moneySpent",
+      "rows[].orders",
+      "rows[].revenue",
+      "rows[].sales",
+      "rows[].spent",
+      "rows[].sum",
+      "rows[].views",
+      "statistics",
+      "statistics[].clicks",
+      "statistics[].cost",
+      "statistics[].cpc",
+      "statistics[].ctr",
+      "statistics[].date",
+      "statistics[].day",
+      "statistics[].impressions",
+      "statistics[].moneySpent",
+      "statistics[].orders",
+      "statistics[].revenue",
+      "statistics[].sales",
+      "statistics[].spent",
+      "statistics[].sum",
+      "statistics[].views"
+    ]
+  },
+  "GetFinanceAccrualByDay": {
+    "path": "/v1/finance/accrual/by-day",
+    "workflow_api_id": "63",
+    "workflows": [
+      "WF14"
+    ],
+    "consumers": [
+      {
+        "script": "records.py",
+        "commands": [
+          "finance accruals",
+          "finance transactions"
+        ],
+        "required_fields": [
+          "accruals",
+          "last_id",
+          "accruals[].accrual_id",
+          "accruals[].date",
+          "accruals[].total_amount",
+          "accruals[].total_amount.amount",
+          "accruals[].total_amount.currency",
+          "accruals[].accrued_category"
+        ],
+        "optional_fields": [
+          "accruals[].posting",
+          "accruals[].posting.products",
+          "accruals[].posting.products[].sku"
+        ],
+        "request_fields": [
+          "date",
+          "last_id"
+        ],
+        "unverified_response_fields": [
+          "accruals[].posting.posting_number",
+          "accruals[].posting.products[].quantity"
+        ]
+      }
+    ],
+    "unverified_fields": [
+      "accruals[].posting.posting_number",
+      "accruals[].posting.products[].quantity"
+    ]
+  },
+  "GetFinanceAccrualTypes": {
+    "path": "/v1/finance/accrual/types",
+    "workflow_api_id": "65",
+    "workflows": [
+      "WF14"
+    ],
+    "consumers": [
+      {
+        "script": "records.py",
+        "commands": [
+          "finance accruals",
+          "finance transactions"
+        ],
+        "required_fields": [
+          "accrual_types",
+          "accrual_types[].id",
+          "accrual_types[].name",
+          "accrual_types[].description"
+        ],
+        "optional_fields": [],
+        "request_fields": []
+      }
+    ],
+    "unverified_fields": []
+  },
+  "GetProductsV2": {
+    "path": "/api/client/campaign/{campaignId}/v2/products",
+    "workflow_api_id": "48",
+    "workflows": [
+      "WF10"
+    ],
+    "consumers": [
+      {
+        "script": "ads.py",
+        "commands": [
+          "ads products"
+        ],
+        "required_fields": [
+          "products"
+        ],
+        "optional_fields": [],
+        "request_fields": [
+          "campaignId"
+        ]
+      },
+      {
+        "script": "ads.py",
+        "commands": [
+          "ads add",
+          "ads bid",
+          "ads remove"
+        ],
+        "required_fields": [
+          "products",
+          "products[].sku",
+          "products[].bid"
+        ],
+        "optional_fields": [],
+        "request_fields": [
+          "campaignId"
+        ]
+      },
+      {
+        "script": "ads.py",
+        "commands": [
+          "ads activate"
+        ],
+        "required_fields": [
+          "products",
+          "products[].sku"
+        ],
+        "optional_fields": [
+          "products[].bid",
+          "products[].targetCir",
+          "products[].title",
+          "products[].topPosition"
+        ],
+        "request_fields": [
+          "campaignId"
+        ]
+      },
+      {
+        "script": "paging.py",
+        "commands": [
+          "api call --all",
+          "ads products",
+          "ads add",
+          "ads bid",
+          "ads remove",
+          "ads activate"
+        ],
+        "required_fields": [
+          "products"
+        ],
+        "optional_fields": [],
+        "request_fields": [
+          "page",
+          "pageSize"
+        ]
+      },
+      {
+        "script": "machine.py",
+        "commands": [
+          "api call"
+        ],
+        "required_fields": [
+          "products"
+        ],
+        "optional_fields": [],
+        "request_fields": []
+      }
+    ],
+    "unverified_fields": []
+  },
+  "ListCampaignObjects": {
+    "path": "/api/client/campaign/{campaignId}/objects",
+    "workflow_api_id": "49",
+    "workflows": [
+      "WF10"
+    ],
+    "consumers": [
+      {
+        "script": "ads.py",
+        "commands": [
+          "ads objects"
+        ],
+        "required_fields": [
+          "list",
+          "list[].id"
+        ],
+        "optional_fields": [],
+        "request_fields": [
+          "campaignId"
+        ]
+      }
+    ],
+    "unverified_fields": []
+  },
+  "ListCampaigns": {
+    "path": "/api/client/campaign",
+    "workflow_api_id": "47",
+    "workflows": [
+      "WF10"
+    ],
+    "consumers": [
+      {
+        "script": "ads.py",
+        "commands": [
+          "ads list"
+        ],
+        "required_fields": [
+          "list"
+        ],
+        "optional_fields": [],
+        "request_fields": []
+      },
+      {
+        "script": "ads.py",
+        "commands": [
+          "ads products"
+        ],
+        "required_fields": [
+          "list",
+          "list[].id",
+          "list[].advObjectType",
+          "list[].placement"
+        ],
+        "optional_fields": [
+          "list[].paymentType"
+        ],
+        "request_fields": [
+          "campaignIds"
+        ],
+        "unverified_response_fields": [
+          "list[].PaymentType"
+        ]
+      },
+      {
+        "script": "ads.py",
+        "commands": [
+          "ads objects"
+        ],
+        "required_fields": [
+          "list",
+          "list[].id",
+          "list[].advObjectType",
+          "list[].placement",
+          "list[].paymentType"
+        ],
+        "optional_fields": [],
+        "request_fields": [
+          "campaignIds"
+        ],
+        "unverified_response_fields": [
+          "list[].PaymentType"
+        ]
+      },
+      {
+        "script": "ads.py",
+        "commands": [
+          "ads create"
+        ],
+        "required_fields": [
+          "list",
+          "list[].id",
+          "list[].advObjectType",
+          "list[].placement",
+          "list[].productAutopilotStrategy",
+          "list[].paymentType",
+          "list[].title"
+        ],
+        "optional_fields": [
+          "list[].dailyBudget",
+          "list[].weeklyBudget"
+        ],
+        "request_fields": [
+          "campaignIds"
+        ],
+        "unverified_response_fields": [
+          "list[].PaymentType"
+        ]
+      },
+      {
+        "script": "ads.py",
+        "commands": [
+          "ads add",
+          "ads bid",
+          "ads remove"
+        ],
+        "required_fields": [
+          "list",
+          "list[].id",
+          "list[].advObjectType",
+          "list[].placement",
+          "list[].productAutopilotStrategy",
+          "list[].state",
+          "list[].paymentType",
+          "list[].productCampaignMode"
+        ],
+        "optional_fields": [
+          "list[].dailyBudget",
+          "list[].weeklyBudget",
+          "list[].title",
+          "list[].autopilot",
+          "list[].autopilot.skuAddMode"
+        ],
+        "request_fields": [
+          "campaignIds"
+        ],
+        "unverified_response_fields": [
+          "list[].PaymentType"
+        ]
+      },
+      {
+        "script": "ads.py",
+        "commands": [
+          "ads budget"
+        ],
+        "required_fields": [
+          "list",
+          "list[].id",
+          "list[].advObjectType",
+          "list[].placement",
+          "list[].productAutopilotStrategy",
+          "list[].state",
+          "list[].paymentType"
+        ],
+        "optional_fields": [
+          "list[].dailyBudget",
+          "list[].weeklyBudget",
+          "list[].title"
+        ],
+        "request_fields": [
+          "campaignIds"
+        ],
+        "unverified_response_fields": [
+          "list[].PaymentType"
+        ]
+      },
+      {
+        "script": "ads.py",
+        "commands": [
+          "ads activate",
+          "ads deactivate"
+        ],
+        "required_fields": [
+          "list",
+          "list[].id",
+          "list[].advObjectType",
+          "list[].placement",
+          "list[].productAutopilotStrategy",
+          "list[].state"
+        ],
+        "optional_fields": [
+          "list[].autopilot",
+          "list[].autopilot.categoryId",
+          "list[].autopilot.skuAddMode",
+          "list[].autostopStatus",
+          "list[].budget",
+          "list[].createdAt",
+          "list[].dailyBudget",
+          "list[].fromDate",
+          "list[].isAutocreated",
+          "list[].paymentType",
+          "list[].productCampaignMode",
+          "list[].title",
+          "list[].toDate",
+          "list[].updatedAt",
+          "list[].weeklyBudget"
+        ],
+        "request_fields": [
+          "campaignIds"
+        ],
+        "unverified_response_fields": [
+          "list[].PaymentType",
+          "list[].bid",
+          "list[].targetCir"
+        ]
+      },
+      {
+        "script": "paging.py",
+        "commands": [
+          "api call --all",
+          "ads list",
+          "ads create"
+        ],
+        "required_fields": [
+          "list"
+        ],
+        "optional_fields": [],
+        "request_fields": [
+          "page",
+          "pageSize"
+        ]
+      },
+      {
+        "script": "machine.py",
+        "commands": [
+          "api call"
+        ],
+        "required_fields": [
+          "list"
+        ],
+        "optional_fields": [],
+        "request_fields": []
+      }
+    ],
+    "unverified_fields": [
+      "list[].PaymentType",
+      "list[].bid",
+      "list[].targetCir"
+    ]
+  },
+  "PatchProductCampaign": {
+    "path": "/api/client/campaign/{campaignId}",
+    "workflow_api_id": null,
+    "workflows": [],
+    "consumers": [
+      {
+        "script": "ads.py",
+        "commands": [
+          "ads budget"
+        ],
+        "required_fields": [],
+        "optional_fields": [
+          "campaignId"
+        ],
+        "request_fields": [
+          "campaignId",
+          "dailyBudget",
+          "weeklyBudget"
+        ],
+        "unverified_response_fields": [
+          "id"
+        ]
+      },
+      {
+        "script": "guard.py",
+        "commands": [
+          "ads budget"
+        ],
+        "required_fields": [],
+        "optional_fields": [
+          "campaignId"
+        ],
+        "request_fields": [
+          "campaignId"
+        ]
+      }
+    ],
+    "unverified_fields": [
+      "id"
+    ]
+  },
+  "PostingAPI_GetFboPosting": {
+    "path": "/v2/posting/fbo/get",
+    "workflow_api_id": "39",
+    "workflows": [
+      "WF05",
+      "WF12"
+    ],
+    "consumers": [
+      {
+        "script": "records.py",
+        "commands": [
+          "return list",
+          "return reconcile"
+        ],
+        "required_fields": [
+          "result",
+          "result.posting_number",
+          "result.products",
+          "result.products[].sku",
+          "result.products[].offer_id",
+          "result.products[].quantity"
+        ],
+        "optional_fields": [],
+        "request_fields": [
+          "posting_number"
+        ],
+        "unverified_response_fields": [
+          "result.products[].line_id",
+          "result.products[].product_id"
+        ]
+      }
+    ],
+    "unverified_fields": [
+      "result.products[].line_id",
+      "result.products[].product_id"
+    ]
+  },
+  "PostingAPI_GetFbsPostingV3": {
+    "path": "/v3/posting/fbs/get",
+    "workflow_api_id": "38",
+    "workflows": [
+      "WF05",
+      "WF12"
+    ],
+    "consumers": [
+      {
+        "script": "records.py",
+        "commands": [
+          "return list",
+          "return reconcile"
+        ],
+        "required_fields": [
+          "result",
+          "result.posting_number",
+          "result.products",
+          "result.products[].sku",
+          "result.products[].offer_id",
+          "result.products[].quantity"
+        ],
+        "optional_fields": [],
+        "request_fields": [
+          "posting_number"
+        ],
+        "unverified_response_fields": [
+          "result.products[].line_id",
+          "result.products[].product_id"
+        ]
+      }
+    ],
+    "unverified_fields": [
+      "result.products[].line_id",
+      "result.products[].product_id"
+    ]
+  },
+  "PostingFboList": {
+    "path": "/v3/posting/fbo/list",
+    "workflow_api_id": "37",
+    "workflows": [
+      "WF05"
+    ],
+    "consumers": [
+      {
+        "script": "business.py",
+        "commands": [
+          "order list",
+          "order export",
+          "fbo export"
+        ],
+        "required_fields": [
+          "postings",
+          "postings[].posting_number",
+          "has_next",
+          "cursor"
+        ],
+        "optional_fields": [
+          "postings[].products",
+          "postings[].products[].offer_id",
+          "postings[].products[].sku"
+        ],
+        "request_fields": [
+          "filter",
+          "filter.since",
+          "filter.to",
+          "limit",
+          "cursor"
+        ],
+        "unverified_request_fields": [
+          "filter.status"
+        ]
+      },
+      {
+        "script": "paging.py",
+        "commands": [
+          "api call --all"
+        ],
+        "required_fields": [
+          "postings",
+          "cursor",
+          "has_next"
+        ],
+        "optional_fields": [],
+        "request_fields": [
+          "cursor",
+          "limit"
+        ]
+      },
+      {
+        "script": "machine.py",
+        "commands": [
+          "api call"
+        ],
+        "required_fields": [
+          "postings",
+          "cursor",
+          "has_next"
+        ],
+        "optional_fields": [],
+        "request_fields": []
+      },
+      {
+        "script": "offline_pilot/pilot.py",
+        "commands": [
+          "order list"
+        ],
+        "required_fields": [
+          "postings",
+          "postings[].products",
+          "postings[].products[].sku",
+          "postings[].products[].offer_id"
+        ],
+        "optional_fields": [],
+        "request_fields": []
+      }
+    ],
+    "unverified_fields": [
+      "filter.status"
+    ]
+  },
+  "PostingFbsList": {
+    "path": "/v4/posting/fbs/list",
+    "workflow_api_id": "36",
+    "workflows": [
+      "WF05"
+    ],
+    "consumers": [
+      {
+        "script": "business.py",
+        "commands": [
+          "order list",
+          "order export"
+        ],
+        "required_fields": [
+          "postings",
+          "postings[].posting_number",
+          "has_next",
+          "cursor"
+        ],
+        "optional_fields": [
+          "postings[].products",
+          "postings[].products[].offer_id",
+          "postings[].products[].sku"
+        ],
+        "request_fields": [
+          "filter",
+          "filter.since",
+          "filter.to",
+          "limit",
+          "cursor"
+        ],
+        "unverified_request_fields": [
+          "filter.status"
+        ]
+      },
+      {
+        "script": "paging.py",
+        "commands": [
+          "api call --all"
+        ],
+        "required_fields": [
+          "postings",
+          "cursor",
+          "has_next"
+        ],
+        "optional_fields": [],
+        "request_fields": [
+          "cursor",
+          "limit"
+        ]
+      },
+      {
+        "script": "machine.py",
+        "commands": [
+          "api call"
+        ],
+        "required_fields": [
+          "postings",
+          "cursor",
+          "has_next"
+        ],
+        "optional_fields": [],
+        "request_fields": []
+      },
+      {
+        "script": "offline_pilot/pilot.py",
+        "commands": [
+          "order list"
+        ],
+        "required_fields": [
+          "postings",
+          "postings[].products",
+          "postings[].products[].sku",
+          "postings[].products[].offer_id"
+        ],
+        "optional_fields": [],
+        "request_fields": []
+      }
+    ],
+    "unverified_fields": [
+      "filter.status"
+    ]
+  },
+  "ProductAPI_GetImportProductsInfo": {
+    "path": "/v1/product/import/info",
+    "workflow_api_id": "11",
+    "workflows": [
+      "WF16"
+    ],
+    "consumers": [
+      {
+        "script": "listing.py",
+        "commands": [
+          "listing status"
+        ],
+        "required_fields": [],
+        "optional_fields": [],
+        "request_fields": [
+          "task_id"
+        ]
+      },
+      {
+        "script": "listing.py",
+        "commands": [
+          "listing create",
+          "listing update",
+          "image main",
+          "image reorder",
+          "image replace"
+        ],
+        "required_fields": [
+          "result",
+          "result.items",
+          "result.items[].offer_id",
+          "result.items[].errors",
+          "result.items[].product_id",
+          "result.items[].status"
+        ],
+        "optional_fields": [
+          "result.total"
+        ],
+        "request_fields": [
+          "task_id"
+        ],
+        "unverified_response_fields": [
+          "result.items[].task_id",
+          "result.task_id",
+          "task_id"
+        ]
+      }
+    ],
+    "unverified_fields": [
+      "result.items[].task_id",
+      "result.task_id",
+      "task_id"
+    ]
+  },
+  "ProductAPI_GetProductAttributesV4": {
+    "path": "/v4/product/info/attributes",
+    "workflow_api_id": "08",
+    "workflows": [
+      "WF02"
+    ],
+    "consumers": [
+      {
+        "script": "business.py",
+        "commands": [
+          "product get",
+          "product show"
+        ],
+        "required_fields": [
+          "result",
+          "result[].id",
+          "result[].attributes",
+          "last_id"
+        ],
+        "optional_fields": [
+          "result[].offer_id"
+        ],
+        "request_fields": [
+          "filter",
+          "filter.product_id",
+          "limit",
+          "last_id"
+        ],
+        "unverified_response_fields": [
+          "has_next",
+          "items",
+          "products",
+          "result[].product_id"
+        ]
+      },
+      {
+        "script": "listing.py",
+        "commands": [
+          "listing create",
+          "listing update"
+        ],
+        "required_fields": [
+          "result",
+          "result[].id",
+          "result[].offer_id",
+          "result[].depth",
+          "result[].height",
+          "result[].width",
+          "result[].dimension_unit",
+          "result[].weight",
+          "result[].weight_unit",
+          "result[].attributes",
+          "result[].attributes[].id",
+          "result[].attributes[].values"
+        ],
+        "optional_fields": [
+          "result[].attributes[].values[].value",
+          "result[].attributes[].values[].dictionary_value_id"
+        ],
+        "request_fields": [
+          "filter",
+          "filter.product_id",
+          "limit"
+        ]
+      },
+      {
+        "script": "paging.py",
+        "commands": [
+          "api call --all"
+        ],
+        "required_fields": [
+          "result",
+          "last_id"
+        ],
+        "optional_fields": [
+          "total"
+        ],
+        "request_fields": [
+          "last_id",
+          "limit"
+        ],
+        "unverified_response_fields": [
+          "has_next"
+        ]
+      },
+      {
+        "script": "machine.py",
+        "commands": [
+          "api call"
+        ],
+        "required_fields": [
+          "result",
+          "last_id"
+        ],
+        "optional_fields": [
+          "total"
+        ],
+        "request_fields": [],
+        "unverified_response_fields": [
+          "has_next"
+        ]
+      }
+    ],
+    "unverified_fields": [
+      "has_next",
+      "items",
+      "products",
+      "result[].product_id"
+    ]
+  },
+  "ProductAPI_GetProductInfoList": {
+    "path": "/v3/product/info/list",
+    "workflow_api_id": "07",
+    "workflows": [
+      "WF02",
+      "WF07"
+    ],
+    "consumers": [
+      {
+        "script": "business.py",
+        "commands": [
+          "product get",
+          "product show",
+          "price get",
+          "price show",
+          "stock get",
+          "stock show"
+        ],
+        "required_fields": [
+          "items",
+          "items[].id",
+          "items[].offer_id"
+        ],
+        "optional_fields": [
+          "items[].sku",
+          "items[].sources",
+          "items[].sources[].sku",
+          "items[].images",
+          "items[].price"
+        ],
+        "request_fields": [
+          "sku",
+          "offer_id",
+          "product_id"
+        ],
+        "unverified_response_fields": [
+          "items[].product_id"
+        ]
+      },
+      {
+        "script": "listing.py",
+        "commands": [
+          "listing create",
+          "listing update"
+        ],
+        "required_fields": [
+          "items",
+          "items[].id",
+          "items[].offer_id",
+          "items[].name",
+          "items[].price",
+          "items[].currency_code",
+          "items[].vat",
+          "items[].description_category_id",
+          "items[].type_id"
+        ],
+        "optional_fields": [],
+        "request_fields": [
+          "offer_id"
+        ]
+      },
+      {
+        "script": "listing.py",
+        "commands": [
+          "listing archive",
+          "listing restore"
+        ],
+        "required_fields": [
+          "items",
+          "items[].id",
+          "items[].offer_id",
+          "items[].is_archived"
+        ],
+        "optional_fields": [],
+        "request_fields": [
+          "product_id"
+        ]
+      },
+      {
+        "script": "listing.py",
+        "commands": [
+          "image list",
+          "image main",
+          "image reorder",
+          "image replace"
+        ],
+        "required_fields": [
+          "items",
+          "items[].id",
+          "items[].offer_id"
+        ],
+        "optional_fields": [],
+        "request_fields": [
+          "offer_id"
+        ]
+      },
+      {
+        "script": "trade.py",
+        "commands": [
+          "price set",
+          "promo join",
+          "promo update"
+        ],
+        "required_fields": [
+          "items",
+          "items[].id",
+          "items[].offer_id",
+          "items[].currency_code",
+          "items[].price"
+        ],
+        "optional_fields": [
+          "items[].is_archived",
+          "items[].is_autoarchived",
+          "items[].stocks"
+        ],
+        "request_fields": [
+          "product_id"
+        ]
+      },
+      {
+        "script": "trade.py",
+        "commands": [
+          "stock set"
+        ],
+        "required_fields": [
+          "items",
+          "items[].id",
+          "items[].offer_id",
+          "items[].currency_code",
+          "items[].price"
+        ],
+        "optional_fields": [
+          "items[].is_archived",
+          "items[].is_autoarchived",
+          "items[].stocks",
+          "items[].stocks.has_stock",
+          "items[].stocks.stocks"
+        ],
+        "request_fields": [
+          "product_id"
+        ]
+      },
+      {
+        "script": "ads.py",
+        "commands": [
+          "ads add",
+          "ads bid",
+          "ads remove",
+          "ads activate"
+        ],
+        "required_fields": [
+          "items",
+          "items[].sku",
+          "items[].is_archived",
+          "items[].is_autoarchived"
+        ],
+        "optional_fields": [],
+        "request_fields": [
+          "sku"
+        ]
+      },
+      {
+        "script": "offline_pilot/pilot.py",
+        "commands": [
+          "price get",
+          "stock get"
+        ],
+        "required_fields": [
+          "items",
+          "items[].id",
+          "items[].sku",
+          "items[].offer_id"
+        ],
+        "optional_fields": [],
+        "request_fields": [
+          "product_id"
+        ]
+      }
+    ],
+    "unverified_fields": [
+      "items[].product_id"
+    ]
+  },
+  "ProductAPI_GetProductInfoPrices": {
+    "path": "/v5/product/info/prices",
+    "workflow_api_id": "22",
+    "workflows": [
+      "WF07"
+    ],
+    "consumers": [
+      {
+        "script": "business.py",
+        "commands": [
+          "price get",
+          "price show",
+          "product get",
+          "product show"
+        ],
+        "required_fields": [
+          "items",
+          "items[].product_id",
+          "items[].price",
+          "cursor"
+        ],
+        "optional_fields": [
+          "items[].offer_id"
+        ],
+        "request_fields": [
+          "filter",
+          "filter.product_id",
+          "limit",
+          "cursor"
+        ],
+        "unverified_response_fields": [
+          "has_next",
+          "items[].id",
+          "products",
+          "result"
+        ]
+      },
+      {
+        "script": "preflight.py",
+        "commands": [
+          "promo audit"
+        ],
+        "required_fields": [
+          "items",
+          "items[].product_id",
+          "items[].price",
+          "items[].price.auto_add_to_ozon_actions_list_enabled",
+          "cursor"
+        ],
+        "optional_fields": [
+          "items[].offer_id",
+          "total",
+          "total_items"
+        ],
+        "request_fields": [
+          "filter",
+          "filter.product_id",
+          "filter.visibility",
+          "limit",
+          "cursor"
+        ],
+        "unverified_response_fields": [
+          "has_next"
+        ]
+      },
+      {
+        "script": "trade.py",
+        "commands": [
+          "price set",
+          "promo join",
+          "promo update"
+        ],
+        "required_fields": [
+          "items",
+          "items[].product_id",
+          "items[].offer_id",
+          "items[].price",
+          "items[].price.price",
+          "items[].price.currency_code",
+          "cursor"
+        ],
+        "optional_fields": [
+          "items[].price.old_price",
+          "items[].price.min_price",
+          "total",
+          "total_items"
+        ],
+        "request_fields": [
+          "filter",
+          "filter.product_id",
+          "filter.visibility",
+          "limit",
+          "cursor"
+        ],
+        "unverified_response_fields": [
+          "has_next"
+        ]
+      },
+      {
+        "script": "paging.py",
+        "commands": [
+          "api call --all"
+        ],
+        "required_fields": [
+          "items",
+          "cursor"
+        ],
+        "optional_fields": [
+          "total",
+          "total_items"
+        ],
+        "request_fields": [
+          "cursor",
+          "limit"
+        ],
+        "unverified_response_fields": [
+          "has_next",
+          "result"
+        ]
+      },
+      {
+        "script": "machine.py",
+        "commands": [
+          "api call"
+        ],
+        "required_fields": [
+          "items",
+          "cursor"
+        ],
+        "optional_fields": [
+          "total",
+          "total_items"
+        ],
+        "request_fields": [],
+        "unverified_response_fields": [
+          "has_next",
+          "result"
+        ]
+      },
+      {
+        "script": "offline_pilot/pilot.py",
+        "commands": [
+          "price get"
+        ],
+        "required_fields": [
+          "items",
+          "items[].product_id",
+          "items[].offer_id",
+          "items[].price",
+          "items[].price.price"
+        ],
+        "optional_fields": [],
+        "request_fields": []
+      }
+    ],
+    "unverified_fields": [
+      "has_next",
+      "items[].id",
+      "products",
+      "result"
+    ]
+  },
+  "ProductAPI_GetProductInfoStocks": {
+    "path": "/v4/product/info/stocks",
+    "workflow_api_id": "29",
+    "workflows": [
+      "WF06"
+    ],
+    "consumers": [
+      {
+        "script": "business.py",
+        "commands": [
+          "stock get",
+          "stock show",
+          "product get",
+          "product show"
+        ],
+        "required_fields": [
+          "items",
+          "items[].product_id",
+          "items[].stocks",
+          "cursor"
+        ],
+        "optional_fields": [
+          "items[].offer_id"
+        ],
+        "request_fields": [
+          "filter",
+          "filter.product_id",
+          "limit",
+          "cursor"
+        ],
+        "unverified_response_fields": [
+          "has_next",
+          "items[].id",
+          "products",
+          "result"
+        ]
+      },
+      {
+        "script": "paging.py",
+        "commands": [
+          "api call --all"
+        ],
+        "required_fields": [
+          "items",
+          "cursor"
+        ],
+        "optional_fields": [
+          "total",
+          "total_items"
+        ],
+        "request_fields": [
+          "cursor",
+          "limit"
+        ],
+        "unverified_response_fields": [
+          "has_next",
+          "result"
+        ]
+      },
+      {
+        "script": "machine.py",
+        "commands": [
+          "api call"
+        ],
+        "required_fields": [
+          "items",
+          "cursor"
+        ],
+        "optional_fields": [
+          "total",
+          "total_items"
+        ],
+        "request_fields": [],
+        "unverified_response_fields": [
+          "has_next",
+          "result"
+        ]
+      },
+      {
+        "script": "offline_pilot/pilot.py",
+        "commands": [
+          "stock get"
+        ],
+        "required_fields": [
+          "items",
+          "items[].product_id",
+          "items[].offer_id",
+          "items[].stocks",
+          "items[].stocks[].sku"
+        ],
+        "optional_fields": [],
+        "request_fields": []
+      }
+    ],
+    "unverified_fields": [
+      "has_next",
+      "items[].id",
+      "products",
+      "result"
+    ]
+  },
+  "ProductAPI_GetProductInfoStocksByWarehouseFbsV2": {
+    "path": "/v2/product/info/stocks-by-warehouse/fbs",
+    "workflow_api_id": "30",
+    "workflows": [
+      "WF06"
+    ],
+    "consumers": [
+      {
+        "script": "trade.py",
+        "commands": [
+          "stock warehouse"
+        ],
+        "required_fields": [
+          "products",
+          "products[].offer_id",
+          "cursor",
+          "has_next"
+        ],
+        "optional_fields": [],
+        "request_fields": [
+          "offer_id",
+          "limit",
+          "cursor"
+        ],
+        "unverified_response_fields": [
+          "total",
+          "total_items"
+        ]
+      },
+      {
+        "script": "trade.py",
+        "commands": [
+          "stock set"
+        ],
+        "required_fields": [
+          "products",
+          "products[].offer_id",
+          "products[].product_id",
+          "products[].warehouse_id",
+          "products[].free_stock",
+          "products[].present",
+          "products[].reserved",
+          "cursor",
+          "has_next"
+        ],
+        "optional_fields": [],
+        "request_fields": [
+          "offer_id",
+          "limit",
+          "cursor"
+        ],
+        "unverified_response_fields": [
+          "total",
+          "total_items"
+        ]
+      },
+      {
+        "script": "paging.py",
+        "commands": [
+          "api call --all"
+        ],
+        "required_fields": [
+          "products",
+          "cursor",
+          "has_next"
+        ],
+        "optional_fields": [],
+        "request_fields": [
+          "cursor",
+          "limit"
+        ],
+        "unverified_response_fields": [
+          "total",
+          "total_items"
+        ]
+      },
+      {
+        "script": "machine.py",
+        "commands": [
+          "api call"
+        ],
+        "required_fields": [
+          "products",
+          "cursor",
+          "has_next"
+        ],
+        "optional_fields": [],
+        "request_fields": [],
+        "unverified_response_fields": [
+          "total",
+          "total_items"
+        ]
+      }
+    ],
+    "unverified_fields": [
+      "total",
+      "total_items"
+    ]
+  },
+  "ProductAPI_GetProductList": {
+    "path": "/v3/product/list",
+    "workflow_api_id": "06",
+    "workflows": [
+      "WF02"
+    ],
+    "consumers": [
+      {
+        "script": "paging.py",
+        "commands": [
+          "api call --all"
+        ],
+        "required_fields": [
+          "result",
+          "result.items",
+          "result.last_id"
+        ],
+        "optional_fields": [
+          "result.total",
+          "result.total_items"
+        ],
+        "request_fields": [
+          "last_id",
+          "limit"
+        ]
+      },
+      {
+        "script": "machine.py",
+        "commands": [
+          "api call"
+        ],
+        "required_fields": [
+          "result",
+          "result.items",
+          "result.last_id"
+        ],
+        "optional_fields": [
+          "result.total",
+          "result.total_items"
+        ],
+        "request_fields": []
+      },
+      {
+        "script": "offline_pilot/pilot.py",
+        "commands": [
+          "api call --all"
+        ],
+        "required_fields": [
+          "result",
+          "result.items",
+          "result.items[].product_id",
+          "result.items[].sku",
+          "result.items[].offer_id"
+        ],
+        "optional_fields": [
+          "result.total",
+          "result.total_items"
+        ],
+        "request_fields": [
+          "filter",
+          "filter.visibility",
+          "limit"
+        ]
+      }
+    ],
+    "unverified_fields": []
+  },
+  "ProductAPI_ImportProductsPrices": {
+    "path": "/v1/product/import/prices",
+    "workflow_api_id": null,
+    "workflows": [],
+    "consumers": [
+      {
+        "script": "trade.py",
+        "commands": [
+          "price set"
+        ],
+        "required_fields": [
+          "result",
+          "result[].product_id",
+          "result[].updated",
+          "result[].errors",
+          "result[].offer_id"
+        ],
+        "optional_fields": [],
+        "request_fields": [
+          "prices",
+          "prices[].product_id",
+          "prices[].price",
+          "prices[].currency_code",
+          "prices[].old_price",
+          "prices[].min_price"
+        ]
+      }
+    ],
+    "unverified_fields": []
+  },
+  "ProductAPI_ImportProductsV3": {
+    "path": "/v3/product/import",
+    "workflow_api_id": null,
+    "workflows": [],
+    "consumers": [
+      {
+        "script": "listing.py",
+        "commands": [
+          "listing create",
+          "listing update"
+        ],
+        "required_fields": [
+          "result",
+          "result.task_id"
+        ],
+        "optional_fields": [],
+        "request_fields": [
+          "items",
+          "items[].offer_id",
+          "items[].name",
+          "items[].price",
+          "items[].currency_code",
+          "items[].vat",
+          "items[].dimension_unit",
+          "items[].weight_unit",
+          "items[].images",
+          "items[].primary_image",
+          "items[].description_category_id",
+          "items[].type_id",
+          "items[].weight",
+          "items[].width",
+          "items[].height",
+          "items[].depth",
+          "items[].attributes",
+          "items[].attributes[].id",
+          "items[].attributes[].complex_id",
+          "items[].attributes[].values",
+          "items[].attributes[].values[].value",
+          "items[].attributes[].values[].dictionary_value_id"
+        ],
+        "unverified_response_fields": [
+          "task_id"
+        ]
+      },
+      {
+        "script": "guard.py",
+        "commands": [
+          "listing create",
+          "listing update"
+        ],
+        "required_fields": [],
+        "optional_fields": [
+          "result.task_id"
+        ],
+        "request_fields": [
+          "items",
+          "items[].attributes",
+          "items[].attributes[].id",
+          "items[].attributes[].values",
+          "items[].attributes[].values[].value"
+        ],
+        "unverified_response_fields": [
+          "task_id"
+        ]
+      },
+      {
+        "script": "gateway.py",
+        "commands": [
+          "listing create",
+          "listing update"
+        ],
+        "required_fields": [],
+        "optional_fields": [],
+        "request_fields": [
+          "items",
+          "items[].attributes",
+          "items[].attributes[].id",
+          "items[].attributes[].values",
+          "items[].attributes[].values[].value"
+        ]
+      }
+    ],
+    "unverified_fields": [
+      "task_id"
+    ]
+  },
+  "ProductAPI_ProductArchive": {
+    "path": "/v1/product/archive",
+    "workflow_api_id": null,
+    "workflows": [],
+    "consumers": [
+      {
+        "script": "listing.py",
+        "commands": [
+          "listing archive"
+        ],
+        "required_fields": [
+          "result"
+        ],
+        "optional_fields": [],
+        "request_fields": [
+          "product_id"
+        ]
+      }
+    ],
+    "unverified_fields": []
+  },
+  "ProductAPI_ProductInfoPicturesV2": {
+    "path": "/v2/product/pictures/info",
+    "workflow_api_id": "09",
+    "workflows": [
+      "WF02"
+    ],
+    "consumers": [
+      {
+        "script": "listing.py",
+        "commands": [
+          "listing create",
+          "listing update",
+          "image list",
+          "image main",
+          "image reorder"
+        ],
+        "required_fields": [
+          "items",
+          "items[].product_id",
+          "items[].primary_photo",
+          "items[].photo",
+          "items[].color_photo"
+        ],
+        "optional_fields": [
+          "items[].errors"
+        ],
+        "request_fields": [
+          "product_id"
+        ]
+      },
+      {
+        "script": "listing.py",
+        "commands": [
+          "image replace"
+        ],
+        "required_fields": [
+          "items",
+          "items[].product_id",
+          "items[].primary_photo",
+          "items[].photo",
+          "items[].color_photo"
+        ],
+        "optional_fields": [
+          "items[].errors",
+          "items[].errors[].message"
+        ],
+        "request_fields": [
+          "product_id"
+        ],
+        "unverified_response_fields": [
+          "items[].errors[].code"
+        ]
+      }
+    ],
+    "unverified_fields": [
+      "items[].errors[].code"
+    ]
+  },
+  "ProductAPI_ProductUnarchive": {
+    "path": "/v1/product/unarchive",
+    "workflow_api_id": null,
+    "workflows": [],
+    "consumers": [
+      {
+        "script": "listing.py",
+        "commands": [
+          "listing restore"
+        ],
+        "required_fields": [
+          "result"
+        ],
+        "optional_fields": [],
+        "request_fields": [
+          "product_id"
+        ]
+      }
+    ],
+    "unverified_fields": []
+  },
+  "ProductAPI_ProductsStocksV2": {
+    "path": "/v2/products/stocks",
+    "workflow_api_id": null,
+    "workflows": [],
+    "consumers": [
+      {
+        "script": "trade.py",
+        "commands": [
+          "stock set"
+        ],
+        "required_fields": [
+          "result",
+          "result[].product_id",
+          "result[].updated",
+          "result[].errors",
+          "result[].offer_id",
+          "result[].warehouse_id"
+        ],
+        "optional_fields": [],
+        "request_fields": [
+          "stocks",
+          "stocks[].product_id",
+          "stocks[].offer_id",
+          "stocks[].warehouse_id",
+          "stocks[].stock"
+        ]
+      }
+    ],
+    "unverified_fields": []
+  },
+  "ProductImportPicturesV2": {
+    "path": "/v2/product/pictures/import",
+    "workflow_api_id": null,
+    "workflows": [],
+    "consumers": [
+      {
+        "script": "listing.py",
+        "commands": [
+          "image main",
+          "image reorder",
+          "image replace"
+        ],
+        "required_fields": [
+          "task_id"
+        ],
+        "optional_fields": [],
+        "request_fields": [
+          "items",
+          "items[].offer_id",
+          "items[].primary_image",
+          "items[].images",
+          "items[].color_image"
+        ],
+        "unverified_response_fields": [
+          "result.task_id"
+        ]
+      },
+      {
+        "script": "guard.py",
+        "commands": [
+          "image main",
+          "image reorder",
+          "image replace"
+        ],
+        "required_fields": [],
+        "optional_fields": [
+          "task_id"
+        ],
+        "request_fields": [],
+        "unverified_response_fields": [
+          "result.task_id"
+        ]
+      }
+    ],
+    "unverified_fields": [
+      "result.task_id"
+    ]
+  },
+  "Promos": {
+    "path": "/v1/actions",
+    "workflow_api_id": "25",
+    "workflows": [
+      "WF08"
+    ],
+    "consumers": [
+      {
+        "script": "preflight.py",
+        "commands": [
+          "promo audit"
+        ],
+        "required_fields": [
+          "result",
+          "result[].id",
+          "result[].auto_add_dates"
+        ],
+        "optional_fields": [
+          "result[].participating_products_count"
+        ],
+        "request_fields": []
+      },
+      {
+        "script": "trade.py",
+        "commands": [
+          "promo list"
+        ],
+        "required_fields": [
+          "result"
+        ],
+        "optional_fields": [],
+        "request_fields": []
+      },
+      {
+        "script": "trade.py",
+        "commands": [
+          "promo candidates",
+          "promo members",
+          "promo join",
+          "promo update"
+        ],
+        "required_fields": [
+          "result",
+          "result[].id"
+        ],
+        "optional_fields": [],
+        "request_fields": []
+      }
+    ],
+    "unverified_fields": []
+  },
+  "SellerAPI_SellerInfo": {
+    "path": "/v1/seller/info",
+    "workflow_api_id": "01",
+    "workflows": [
+      "WF01"
+    ],
+    "consumers": [
+      {
+        "script": "cli_dispatch.py",
+        "commands": [
+          "api call"
+        ],
+        "required_fields": [],
+        "optional_fields": [],
+        "request_fields": []
+      }
+    ],
+    "unverified_fields": []
+  },
+  "SupplyOrderBundle": {
+    "path": "/v1/supply-order/bundle",
+    "workflow_api_id": "42",
+    "workflows": [
+      "WF13"
+    ],
+    "consumers": [
+      {
+        "script": "supply.py",
+        "commands": [
+          "supply export"
+        ],
+        "required_fields": [
+          "items",
+          "items[].sku",
+          "items[].offer_id",
+          "items[].quantity",
+          "total_count",
+          "has_next",
+          "last_id"
+        ],
+        "optional_fields": [],
+        "request_fields": [
+          "bundle_ids",
+          "limit",
+          "last_id"
+        ],
+        "unverified_response_fields": [
+          "bundle_id",
+          "items[].bundle_id",
+          "items[].order_id",
+          "items[].store",
+          "items[].supply_id",
+          "order_id",
+          "store",
+          "supply_id"
+        ]
+      },
+      {
+        "script": "gateway.py",
+        "commands": [
+          "supply export"
+        ],
+        "required_fields": [],
+        "optional_fields": [],
+        "request_fields": [
+          "bundle_ids",
+          "limit",
+          "last_id"
+        ]
+      }
+    ],
+    "unverified_fields": [
+      "bundle_id",
+      "items[].bundle_id",
+      "items[].order_id",
+      "items[].store",
+      "items[].supply_id",
+      "order_id",
+      "store",
+      "supply_id"
+    ]
+  },
+  "SupplyOrderGet": {
+    "path": "/v3/supply-order/get",
+    "workflow_api_id": "41",
+    "workflows": [
+      "WF13"
+    ],
+    "consumers": [
+      {
+        "script": "business.py",
+        "commands": [
+          "fbo list"
+        ],
+        "required_fields": [
+          "orders",
+          "orders[].order_id"
+        ],
+        "optional_fields": [],
+        "request_fields": [
+          "order_ids"
+        ],
+        "unverified_response_fields": [
+          "items",
+          "orders[].id"
+        ]
+      },
+      {
+        "script": "supply.py",
+        "commands": [
+          "supply export"
+        ],
+        "required_fields": [
+          "orders",
+          "orders[].order_id",
+          "orders[].order_number",
+          "orders[].state",
+          "orders[].created_date",
+          "orders[].state_updated_date",
+          "orders[].supplies",
+          "orders[].supplies[].supply_id",
+          "orders[].supplies[].bundle_id"
+        ],
+        "optional_fields": [],
+        "request_fields": [
+          "order_ids"
+        ],
+        "unverified_response_fields": [
+          "order_id",
+          "orders[].store",
+          "orders[].supplies[].order_id",
+          "orders[].supplies[].store",
+          "store"
+        ]
+      },
+      {
+        "script": "gateway.py",
+        "commands": [
+          "api call",
+          "supply export",
+          "fbo list"
+        ],
+        "required_fields": [],
+        "optional_fields": [],
+        "request_fields": [
+          "order_ids"
+        ]
+      }
+    ],
+    "unverified_fields": [
+      "items",
+      "order_id",
+      "orders[].id",
+      "orders[].store",
+      "orders[].supplies[].order_id",
+      "orders[].supplies[].store",
+      "store"
+    ]
+  },
+  "SupplyOrderList": {
+    "path": "/v3/supply-order/list",
+    "workflow_api_id": "40",
+    "workflows": [
+      "WF13"
+    ],
+    "consumers": [
+      {
+        "script": "business.py",
+        "commands": [
+          "fbo list"
+        ],
+        "required_fields": [
+          "order_ids",
+          "last_id"
+        ],
+        "optional_fields": [],
+        "request_fields": [
+          "limit",
+          "last_id",
+          "sort_by",
+          "filter",
+          "filter.states"
+        ]
+      },
+      {
+        "script": "supply.py",
+        "commands": [
+          "supply export"
+        ],
+        "required_fields": [
+          "order_ids",
+          "last_id"
+        ],
+        "optional_fields": [],
+        "request_fields": [
+          "filter",
+          "filter.states",
+          "sort_by",
+          "sort_dir",
+          "last_id",
+          "limit"
+        ],
+        "unverified_response_fields": [
+          "has_next",
+          "store"
+        ]
+      },
+      {
+        "script": "paging.py",
+        "commands": [
+          "api call --all"
+        ],
+        "required_fields": [
+          "order_ids",
+          "last_id"
+        ],
+        "optional_fields": [],
+        "request_fields": [
+          "last_id",
+          "limit"
+        ],
+        "unverified_response_fields": [
+          "has_next"
+        ]
+      },
+      {
+        "script": "machine.py",
+        "commands": [
+          "api call"
+        ],
+        "required_fields": [
+          "order_ids",
+          "last_id"
+        ],
+        "optional_fields": [],
+        "request_fields": [],
+        "unverified_response_fields": [
+          "has_next"
+        ]
+      },
+      {
+        "script": "gateway.py",
+        "commands": [
+          "supply export"
+        ],
+        "required_fields": [],
+        "optional_fields": [],
+        "request_fields": [
+          "filter",
+          "filter.states",
+          "sort_by",
+          "sort_dir",
+          "limit",
+          "last_id"
+        ]
+      }
+    ],
+    "unverified_fields": [
+      "has_next",
+      "store"
+    ]
+  },
+  "UpdateProducts": {
+    "path": "/api/client/campaign/{campaignId}/products",
+    "workflow_api_id": null,
+    "workflows": [],
+    "consumers": [
+      {
+        "script": "ads.py",
+        "commands": [
+          "ads bid"
+        ],
+        "required_fields": [],
+        "optional_fields": [],
+        "request_fields": [
+          "campaignId",
+          "bids",
+          "bids[].sku",
+          "bids[].bid"
+        ]
+      },
+      {
+        "script": "guard.py",
+        "commands": [
+          "ads bid"
+        ],
+        "required_fields": [],
+        "optional_fields": [],
+        "request_fields": [
+          "campaignId"
+        ]
+      }
+    ],
+    "unverified_fields": [
+      "*"
+    ]
+  },
+  "WarehouseListV2": {
+    "path": "/v2/warehouse/list",
+    "workflow_api_id": "04",
+    "workflows": [
+      "WF01"
+    ],
+    "consumers": [
+      {
+        "script": "trade.py",
+        "commands": [
+          "warehouse list"
+        ],
+        "required_fields": [
+          "warehouses",
+          "cursor",
+          "has_next"
+        ],
+        "optional_fields": [],
+        "request_fields": [
+          "limit",
+          "cursor"
+        ],
+        "unverified_response_fields": [
+          "total",
+          "total_items"
+        ]
+      },
+      {
+        "script": "trade.py",
+        "commands": [
+          "stock set"
+        ],
+        "required_fields": [
+          "warehouses",
+          "warehouses[].warehouse_id",
+          "cursor",
+          "has_next"
+        ],
+        "optional_fields": [],
+        "request_fields": [
+          "limit",
+          "cursor"
+        ],
+        "unverified_response_fields": [
+          "total",
+          "total_items"
+        ]
+      },
+      {
+        "script": "paging.py",
+        "commands": [
+          "api call --all"
+        ],
+        "required_fields": [
+          "warehouses",
+          "cursor",
+          "has_next"
+        ],
+        "optional_fields": [],
+        "request_fields": [
+          "cursor",
+          "limit"
+        ],
+        "unverified_response_fields": [
+          "total",
+          "total_items"
+        ]
+      },
+      {
+        "script": "machine.py",
+        "commands": [
+          "api call"
+        ],
+        "required_fields": [
+          "warehouses",
+          "cursor",
+          "has_next"
+        ],
+        "optional_fields": [],
+        "request_fields": [],
+        "unverified_response_fields": [
+          "total",
+          "total_items"
+        ]
+      }
+    ],
+    "unverified_fields": [
+      "total",
+      "total_items"
+    ]
+  },
+  "returnsList": {
+    "path": "/v1/returns/list",
+    "workflow_api_id": "56",
+    "workflows": [
+      "WF12"
+    ],
+    "consumers": [
+      {
+        "script": "records.py",
+        "commands": [
+          "return list",
+          "return reconcile"
+        ],
+        "required_fields": [
+          "returns",
+          "returns[].id",
+          "returns[].posting_number",
+          "returns[].product",
+          "returns[].product.sku",
+          "returns[].product.offer_id",
+          "returns[].product.quantity",
+          "has_next"
+        ],
+        "optional_fields": [
+          "returns[].schema"
+        ],
+        "request_fields": [
+          "last_id",
+          "limit"
+        ],
+        "unverified_response_fields": [
+          "returns[].product.line_id",
+          "returns[].product.product_id",
+          "returns[].return_id",
+          "returns[].type"
+        ]
+      }
+    ],
+    "unverified_fields": [
+      "returns[].product.line_id",
+      "returns[].product.product_id",
+      "returns[].return_id",
+      "returns[].type"
+    ]
+  }
+}

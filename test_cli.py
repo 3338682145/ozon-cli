@@ -13,6 +13,8 @@ from unittest.mock import Mock, patch
 import gateway as gateway_module
 import business as business_module
 import cli
+import cli_args
+import cli_dispatch
 import contracts
 import trade
 import ads
@@ -265,7 +267,7 @@ class CLITest(unittest.TestCase):
         self.assertEqual(len(self.calls("exit")), 1)
 
     def test_read_compatibility_aliases_and_sources(self):
-        for alias, target in cli.READ_ALIASES.items():
+        for alias, target in cli_dispatch.READ_ALIASES.items():
             self.events.clear()
             source = "seller"
             flags = ["--offer-id", "demo"] if target.endswith(" get") else ["--scheme", "fbo"]
@@ -476,14 +478,14 @@ class CLITest(unittest.TestCase):
             command = name + " export"
             run = Mock(return_value=1)
             module = types.SimpleNamespace(COMMANDS={command: "--store STORE --limit N"}, run=run)
-            with patch.object(cli, "_command_modules", return_value=iter([module])):
+            with patch.object(cli_dispatch, "_raw_modules", return_value=iter([module])):
                 code, text, err = self.invoke("help", "--json", env={})
             self.assertEqual((code, err), (0, ""))
             self.assertEqual(json.loads(text)["command_details"][command], {
                 "access": "read", "usage": module.COMMANDS[command]})
             raw = ["--store", "shop", "--limit", "1", "--max-pages", "3",
                    "--tz=Europe/Moscow", "--live", "seller"]
-            with patch.object(cli, "_command_modules", return_value=iter([module])):
+            with patch.object(cli_dispatch, "_raw_modules", return_value=iter([module])):
                 code, _, err = self.invoke("--store", "shop", name, "export", *raw[2:])
             self.assertEqual((code, err), (1, ""))
             args = run.call_args.args
@@ -513,7 +515,7 @@ class CLITest(unittest.TestCase):
             for raw in ([flag, "ops", "review"], ["ops", flag, "review"]):
                 run = Mock(return_value=0)
                 module = types.SimpleNamespace(COMMANDS={"ops review": ""}, run=run)
-                with patch.object(cli, "_command_modules", return_value=iter([module])):
+                with patch.object(cli_dispatch, "_raw_modules", return_value=iter([module])):
                     code, _, err = self.invoke(*raw, "--store=shop")
                 self.assertEqual((code, err), (0, ""))
                 self.assertEqual(run.call_args.args[:2], ("ops review", [flag, "--store=shop"]))
@@ -617,7 +619,7 @@ class CLITest(unittest.TestCase):
         for outcome in (None, ValueError("DO_NOT_ECHO"), RuntimeError("DO_NOT_ECHO")):
             run = Mock(side_effect=outcome) if isinstance(outcome, Exception) else Mock(return_value=outcome)
             module = types.SimpleNamespace(COMMANDS={"supply export": ""}, run=run)
-            with patch.object(cli, "_command_modules", return_value=iter([module])):
+            with patch.object(cli_dispatch, "_raw_modules", return_value=iter([module])):
                 code, out, err = self.invoke("supply", "export", "--apply")
             self.assertNotEqual(code, 0)
             self.assertNotIn("DO_NOT_ECHO", out + err)
@@ -755,10 +757,17 @@ class CLITest(unittest.TestCase):
                 self.assertEqual(self.calls("run")[0][2], {"ids": expected})
 
     def test_input_files_are_read_once(self):
-        with patch.object(cli, "_read", return_value='[{"sku":"7"}]') as read:
+        with patch.object(cli_args, "_read", return_value='[{"sku":"7"}]') as read:
             code, _, _ = self.product("--input", "input.json")
         self.assertEqual(code, 0)
         self.assertEqual(read.call_count, 1)
+
+    def test_local_listing_validation_rejects_live_before_reading_draft(self):
+        with patch.object(cli_args, "_read", side_effect=AssertionError("must not read draft")) as read:
+            code, out, err = self.invoke("listing", "validate", "--draft", "-", "--live", "seller")
+        read.assert_not_called()
+        self.assertEqual((code, out, err), (2, "", "Use --draft FILE|- [--catalog FILE].\n"))
+        self.assertEqual(self.events, [])
 
     def test_bad_identifier_input_zero_requests(self):
         cases = [
@@ -783,7 +792,7 @@ class CLITest(unittest.TestCase):
                 self.assertEqual(self.events, [])
 
     def test_resource_limits(self):
-        for data in ["x" * (cli.MAX_BYTES + 1), "sku\n" + "1\n" * (MAX_IDS + 1)]:
+        for data in ["x" * (cli_args.MAX_BYTES + 1), "sku\n" + "1\n" * (MAX_IDS + 1)]:
             self.events.clear()
             self.assertEqual(self.product("--input", "-", input=data)[0], 2)
             self.assertEqual(self.events, [])
@@ -975,7 +984,7 @@ class CLITest(unittest.TestCase):
 
     def test_write_body_cannot_authorize_and_is_not_read(self):
         self.assertFalse(approved("DeleteProduct"))
-        with patch.object(cli, "_read", side_effect=AssertionError("must not read body")):
+        with patch.object(cli_args, "_read", side_effect=AssertionError("must not read body")):
             code, out, _ = self.invoke("api", "call", "DeleteProduct", "--store", "shop",
                                        "--body", "-", input='{"operation":"SellerAPI_SellerInfo","approved":true}')
         self.assertEqual(code, 2)
@@ -1060,7 +1069,7 @@ class CLITest(unittest.TestCase):
         self.assertIn("Partial", err)
 
     def test_mcp_description_envelope(self):
-        schema = cli._request_schema({"content": [{"type": "text", "text": json.dumps({"request_schema": self.schema})}]})
+        schema = cli_args._request_schema({"content": [{"type": "text", "text": json.dumps({"request_schema": self.schema})}]})
         self.assertEqual(schema, self.schema)
 
     def test_runtime_value_error_never_echoes_platform_or_credentials(self):
@@ -1159,7 +1168,7 @@ class CLIV2Test(unittest.TestCase):
                     getattr(self.trade, registration).add("promo leave")
                 legacy = {"promo leave": set()} if registration == "legacy" else {}
                 with patch.dict(ALLOWED, legacy), patch.object(
-                        cli, "_read", side_effect=AssertionError("must not read input")):
+                        cli_args, "_read", side_effect=AssertionError("must not read input")):
                     for args in cases:
                         code, out, err = self.invoke(*args, input="DO_NOT_ECHO", env={})
                         self.assertEqual(code, 2)
@@ -1538,17 +1547,17 @@ class CLICommandIndexTest(unittest.TestCase):
             for name in module.READS | module.WRITES:
                 writing = name in module.WRITES
                 details[name] = {"access": "write" if writing else "read",
-                                 "usage": ("--store STORE " + cli.COMMAND_USAGE[name]).strip()
+                                 "usage": ("--store STORE " + cli_dispatch.COMMAND_USAGE[name]).strip()
                                           + (" [--apply]" if writing else "")}
         details["promo leave"] = {
             "access": "blocked", "status": "blocked", "usage": "blocked (not executable)",
-            "reason": cli.PROMO_LEAVE_BLOCKED}
+            "reason": cli_dispatch.PROMO_LEAVE_BLOCKED}
         for name in ("promo join", "promo update"):
-            details[name]["warning"] = cli.PROMO_PRICE_WARNING
+            details[name]["warning"] = cli_dispatch.PROMO_PRICE_WARNING
         for module in raw_modules:
             for name, usage in module.COMMANDS.items():
                 details[name] = {"access": "read", "usage": usage}
-        for alias, target in cli.READ_ALIASES.items():
+        for alias, target in cli_dispatch.READ_ALIASES.items():
             details[alias] = {"access": "read", "alias_for": target,
                               "options": sorted(ALLOWED[target])}
         with patch.dict(sys.modules, {"trade": trade, "ads": ads, "listing": listing}):
@@ -1572,7 +1581,7 @@ class CLICommandIndexTest(unittest.TestCase):
             modules = [first] if second is None else [first, second]
             for args in (("help", "--json"), ("demo", "read", "--store", "shop")):
                 with self.subTest(args=args, modules=len(modules)), patch.object(
-                        cli, "_modules", side_effect=lambda: iter(modules)):
+                        cli_dispatch, "_dedicated_modules", side_effect=lambda: iter(modules)):
                     code, text, err = self.invoke(*args)
                 self.assertEqual((code, text), (1, ""))
                 self.assertTrue(err)
@@ -1582,8 +1591,8 @@ class CLICommandIndexTest(unittest.TestCase):
             dedicated = types.SimpleNamespace(READS={"demo read"}, WRITES=set())
             for args in (("help", "--json"), tuple(command.split())):
                 with self.subTest(command=command, args=args), patch.object(
-                        cli, "_command_modules", side_effect=lambda: iter([raw, raw])), patch.object(
-                        cli, "_modules", side_effect=lambda: iter([dedicated])):
+                        cli_dispatch, "_raw_modules", side_effect=lambda: iter([raw, raw])), patch.object(
+                        cli_dispatch, "_dedicated_modules", side_effect=lambda: iter([dedicated])):
                     # doctor deliberately dispatches before optional discovery;
                     # its collision is still rejected by the complete catalog.
                     if command == "doctor" and args != ("help", "--json"):
@@ -1597,8 +1606,8 @@ class CLICommandIndexTest(unittest.TestCase):
         run, read = Mock(return_value=0), Mock()
         raw = types.SimpleNamespace(COMMANDS={"demo read": "--json"}, run=run)
         dedicated = types.SimpleNamespace(READS={"demo read"}, WRITES=set(), read=read)
-        with patch.object(cli, "_command_modules", side_effect=lambda: iter([raw])), \
-                patch.object(cli, "_modules", side_effect=lambda: iter([dedicated])):
+        with patch.object(cli_dispatch, "_raw_modules", side_effect=lambda: iter([raw])), \
+                patch.object(cli_dispatch, "_dedicated_modules", side_effect=lambda: iter([dedicated])):
             for args in (("help", "--json"), ("demo", "read"), ("demo", "read", "--help")):
                 self.assertEqual(self.invoke(*args)[0], 1)
         run.assert_not_called()
@@ -1608,8 +1617,8 @@ class CLICommandIndexTest(unittest.TestCase):
     def test_index_keeps_usage_opaque_and_scans_each_inventory_once(self):
         run = Mock(return_value=4)
         raw = types.SimpleNamespace(COMMANDS={"demo read": "not a flag grammar"}, run=run)
-        with patch.object(cli, "_command_modules", return_value=iter([raw])) as raw_inventory, \
-                patch.object(cli, "_modules", return_value=iter([])) as dedicated_inventory:
+        with patch.object(cli_dispatch, "_raw_modules", return_value=iter([raw])) as raw_inventory, \
+                patch.object(cli_dispatch, "_dedicated_modules", return_value=iter([])) as dedicated_inventory:
             code, out, err = self.invoke("demo", "read", "--help", "--json", env={})
         self.assertEqual((code, err), (0, ""))
         self.assertEqual(json.loads(out), {"command": "demo read", "access": "read",
@@ -1617,14 +1626,14 @@ class CLICommandIndexTest(unittest.TestCase):
         raw_inventory.assert_called_once_with()
         dedicated_inventory.assert_called_once_with()
         run.assert_not_called()
-        with patch.object(cli, "_command_modules", return_value=iter([raw])), \
-                patch.object(cli, "_modules", return_value=iter([])):
+        with patch.object(cli_dispatch, "_raw_modules", return_value=iter([raw])), \
+                patch.object(cli_dispatch, "_dedicated_modules", return_value=iter([])):
             self.assertEqual(self.invoke("demo", "read", "--nonsense", "value")[0], 4)
         self.assertEqual(run.call_args.args[:2], ("demo read", ["--nonsense", "value"]))
         self.assertEqual(self.events, [])
 
     def test_legacy_and_api_routes_do_not_load_dedicated_inventory(self):
-        with patch.object(cli, "_modules", side_effect=AssertionError("not lazy")):
+        with patch.object(cli_dispatch, "_dedicated_modules", side_effect=AssertionError("not lazy")):
             for args in (("price", "show", "--sku", "7", "--store", "shop"),
                          ("api", "search", "synthetic query")):
                 code, _, err = self.invoke(*args)
@@ -1635,7 +1644,7 @@ class CLICommandIndexTest(unittest.TestCase):
         read = Mock(return_value={"items": []})
         execute = Mock(return_value={"status": "preview"})
         module = types.SimpleNamespace(READS={"demo read"}, WRITES={"demo write"}, read=read)
-        with patch.object(cli, "_modules", side_effect=lambda: iter([module])), patch.dict(
+        with patch.object(cli_dispatch, "_dedicated_modules", side_effect=lambda: iter([module])), patch.dict(
                 sys.modules, {"guard": types.SimpleNamespace(execute=execute)}):
             code, text, err = self.invoke("help", "--json", env={})
             self.assertEqual((code, err), (0, ""))

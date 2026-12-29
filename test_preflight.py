@@ -101,6 +101,18 @@ class ValidateTest(unittest.TestCase):
             item = dict(draft(), attributes=[dict(id=ident, values=[dict(value=text)])])
             self.assertEqual(preflight.validate(item, evidence)['complete'], expected)
 
+    def test_hidden_line_breaks_and_controls_never_pass(self):
+        evidence = dict(catalog(), attributes=[dict(id=4191, is_required=True, dictionary_value_ids=[])])
+        for control in ('\x7f', '\x80', '\x85', '\x9f', '\u2028', '\u2029'):
+            bad = 'one' + control + 'two'
+            for key in ('name', 'description'):
+                with self.subTest(control=repr(control), key=key):
+                    value = bad if key == 'description' else 'one\ntwo'
+                    item = dict(draft(), attributes=[dict(id=4191, values=[dict(value=value)])])
+                    if key == 'name':
+                        item['name'] = bad
+                    self.assertFalse(preflight.validate(item, evidence)['complete'])
+
 
 AUTO = 'ActionsAutoAddProductsListV2'
 SWITCH = 'auto_add_to_ozon_actions_list_enabled'

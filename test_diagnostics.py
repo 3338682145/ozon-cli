@@ -202,7 +202,8 @@ class DiagnosticsTests(unittest.TestCase):
         for argv in ([], ["--contracts"]):
             events = []
             verify = Mock(side_effect=lambda: events.append("verify"))
-            def mcp():
+            def mcp(**kwargs):
+                self.assertEqual(kwargs.get("detailed", False), "--contracts" in argv)
                 self.assertEqual(events, ["verify"])
                 events.append("mcp")
                 return {"status": "ok"}
@@ -529,6 +530,7 @@ class ReadinessTests(unittest.TestCase):
             self.assertEqual(paths["seller"], Path(root) / "deps/seller/scripts/run.sh")
             self.assertEqual(paths["data_go"], Path("/fake-home/work/ozon-runtime/data/bin/ozondata"))
 
+    @patch.dict("os.environ", {"HOME": "/layout-test"}, clear=True)
     def test_development_paths_unchanged(self):
         from pathlib import Path
         with patch.object(Path, "resolve", return_value=Path("/source/diagnostics.py")), \

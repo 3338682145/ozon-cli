@@ -11,16 +11,20 @@ import math
 import os
 from pathlib import Path
 import re
+import runtime_config
 import selectors
 import subprocess
 import tempfile
 import threading
 import time
 
+from text_rules import has_control
+
 
 _TIMEOUT = 30.0
 _MAX_BYTES = 4 * 1024 * 1024
 _MAX_PARAMS = 256 * 1024
+_STDERR_LIMIT = 4096
 _ENV_KEYS = ('OZON_CLIENT_ID', 'OZON_API_KEY', 'OZON_PERFORMANCE_CLIENT_ID',
              'OZON_PERFORMANCE_CLIENT_SECRET', 'OZON_CLI_STORE')
 _OP = re.compile(r'[A-Za-z][A-Za-z0-9_]{0,127}\Z')
@@ -47,7 +51,7 @@ _SUPPLY = {
     'SupplyOrderGet': ('/v3/supply-order/get', frozenset({'order_ids'})),
     'SupplyOrderBundle': ('/v1/supply-order/bundle', frozenset({'bundle_ids', 'limit'})),
 }
-_SUPPLY_HEURISTIC = 'POST without read indicators (default-to-write)'
+_SUPPLY_HEURISTIC = contracts.SUPPLY_BUNDLE_REASON
 _SUPPLY_STATES = frozenset({
     'DATA_FILLING', 'READY_TO_SUPPLY', 'ACCEPTED_AT_SUPPLY_WAREHOUSE',
     'IN_TRANSIT', 'ACCEPTANCE_AT_STORAGE_WAREHOUSE', 'REPORTS_CONFIRMATION_AWAITING',
@@ -69,6 +73,24 @@ def _remote_failure(payload):
                     if str(status) == '403':
                         return 'permission_denied'
     return 'upstream_failed'
+
+
+def _stderr_failure(tail):
+    """Untrusted bytes may only select a fixed machine error code."""
+    text = tail.lower()
+    if re.search(rb'certificate[_ ]verify[_ ]failed|sslcertverificationerror|'
+                 rb'self[- ]signed certificate|certificate has expired', text):
+        return 'mcp_certificate_error'
+    if re.search(rb'\bunauthorized\b|authentication failed|invalid[_ -](?:api[_ -]?key|client|credentials)|'
+                 rb'http(?:/[\d.]+)? 401\b', text):
+        return 'authentication_failed'
+    if re.search(rb'\bforbidden\b|http(?:/[\d.]+)? 403\b', text):
+        return 'permission_denied'
+    if re.search(rb'timed out|timeout(?:error)?\b|deadline exceeded', text):
+        return 'mcp_timeout'
+    if re.search(rb'modulenotfounderror|importerror|no module named|bad interpreter|failed to start', text):
+        return 'mcp_launch_failed'
+    return None
 
 
 def _fail(reason=None):
@@ -165,9 +187,8 @@ def _bounded(value, depth=0, path=()):
             _fail()
         return
     if isinstance(value, str):
-        if len(value) > 16384 or any(ord(c) < 32 and not (
-                c == '\n' and path == ('items', 0, 'attributes', 4191, 'values', 0, 'value'))
-                for c in value):
+        multiline = path == ('items', 0, 'attributes', 4191, 'values', 0, 'value')
+        if len(value) > 16384 or has_control(value, allow_lf=multiline):
             _fail()
         return
     if type(value) is list:
@@ -188,10 +209,14 @@ def _bounded(value, depth=0, path=()):
     _fail()
 
 
+class _ToolError(ValueError):
+    """A valid MCP error response with a known or generic upstream cause."""
+
+
 def _unpack(result):
     _json_object(result)
     if result.get('isError'):
-        _fail(_remote_failure(result.get('structuredContent')))
+        raise _ToolError(_remote_failure(result.get('structuredContent')))
     if 'structuredContent' in result:
         return _json_object(result['structuredContent'])
     content = result.get('content')
@@ -238,6 +263,7 @@ class _Session:
         self.cwd = None
         self.selector = None
         self.buffer = bytearray()
+        self.stderr_tail = bytearray()
         self.counter = 0
 
     def start(self):
@@ -246,26 +272,78 @@ class _Session:
         self.cwd = tempfile.TemporaryDirectory(prefix='ozon-cli-')
         try:
             self.proc = subprocess.Popen(
-                [str(Path.home() / 'work/ozon-mcp/.venv/bin/ozon-mcp')],
+                [str(runtime_config.mcp_bin())],
                 cwd=self.cwd.name, env=self.env, stdin=subprocess.PIPE,
-                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                 start_new_session=True, bufsize=0,
             )
+            os.set_blocking(self.proc.stderr.fileno(), False)
             os.set_blocking(self.proc.stdout.fileno(), False)
             os.set_blocking(self.proc.stdin.fileno(), False)
             self.selector = selectors.DefaultSelector()
             self.selector.register(self.proc.stdout, selectors.EVENT_READ)
+            self.selector.register(self.proc.stderr, selectors.EVENT_READ)
             result = self.rpc('initialize', {
                 'protocolVersion': '2024-11-05', 'capabilities': {},
                 'clientInfo': {'name': 'ozon-cli', 'version': '1'},
             })
             if result.get('protocolVersion') != '2024-11-05':
-                _fail('mcp_protocol_error')
+                _fail()
             self.send({'jsonrpc': '2.0', 'method': 'notifications/initialized'}, time.monotonic() + _TIMEOUT)
         except Exception as exc:
-            reason = 'mcp_launch_failed' if self.proc is None else 'mcp_protocol_error'
+            self._reject(exc, 'mcp_launch_failed' if self.proc is None else 'mcp_protocol_error')
+
+    def _read_stderr(self):
+        try:
+            chunk = os.read(self.proc.stderr.fileno(), _STDERR_LIMIT)
+        except BlockingIOError:
+            return None
+        if not chunk:
+            return False
+        del self.stderr_tail[:max(0, len(self.stderr_tail) + len(chunk) - _STDERR_LIMIT)]
+        self.stderr_tail.extend(chunk)
+        return True
+
+    def _drain_stderr(self):
+        # stdout can be delivered first. Catch up on pending stderr, limiting
+        # work to 1 MiB even if a descendant keeps the pipe open.
+        for _ in range(1024 * 1024 // _STDERR_LIMIT):
+            if not self._read_stderr():
+                break
+
+    def _wait(self, selector, deadline):
+        # Drain during both sends and receives. One chunk per turn keeps
+        # continuous stderr from starving the protocol or its deadline.
+        while True:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise TimeoutError()
+            ready = False
+            for key, _ in selector.select(remaining):
+                if key.fileobj is self.proc.stderr:
+                    if self._read_stderr() is False:
+                        selector.unregister(key.fileobj)
+                else:
+                    ready = True
+            if ready:
+                return
+
+    def _reject(self, exc, reason='mcp_protocol_error'):
+        if isinstance(exc, TimeoutError):
+            reason = 'mcp_timeout'
+        elif isinstance(exc, (ConnectionError, EOFError)):
+            reason = 'mcp_disconnected'
+        elif isinstance(exc, _ToolError):
+            reason = exc.args[0]
+        try:
+            # Actual deadlines and structured HTTP denials trump log hints.
+            if self.selector is not None and reason in {
+                    'mcp_disconnected', 'mcp_protocol_error', 'upstream_failed'}:
+                self._drain_stderr()
+                reason = _stderr_failure(self.stderr_tail) or reason
+        finally:
             self.close()
-            _fail('mcp_timeout' if isinstance(exc, TimeoutError) else reason)
+        _fail(reason)
 
     def send(self, message, deadline):
         data = json.dumps(message, ensure_ascii=False, allow_nan=False).encode() + b'\n'
@@ -274,10 +352,9 @@ class _Session:
         view = memoryview(data)
         with selectors.DefaultSelector() as writable:
             writable.register(self.proc.stdin, selectors.EVENT_WRITE)
+            writable.register(self.proc.stderr, selectors.EVENT_READ)
             while view:
-                remaining = deadline - time.monotonic()
-                if remaining <= 0 or not writable.select(remaining):
-                    _fail('mcp_timeout')
+                self._wait(writable, deadline)
                 try:
                     count = os.write(self.proc.stdin.fileno(), view)
                 except BlockingIOError:
@@ -292,20 +369,21 @@ class _Session:
                 raw, _, rest = self.buffer.partition(b'\n')
                 self.buffer = bytearray(rest)
                 return json.loads(raw)
-            remaining = deadline - time.monotonic()
-            if remaining <= 0 or not self.selector.select(remaining):
-                _fail('mcp_timeout')
+            self._wait(self.selector, deadline)
             try:
                 chunk = os.read(self.proc.stdout.fileno(), 65536)
             except BlockingIOError:
                 continue
             if not chunk:
-                _fail('mcp_disconnected')
+                raise EOFError()
             self.buffer.extend(chunk)
             if len(self.buffer) > _MAX_BYTES:
                 _fail()
 
     def rpc(self, method, params):
+        if self.counter and self.selector is not None:
+            self._drain_stderr()
+        self.stderr_tail.clear()
         self.counter += 1
         ident = self.counter
         deadline = time.monotonic() + _TIMEOUT
@@ -324,14 +402,12 @@ class _Session:
     def tool(self, name, arguments):
         try:
             self.start()
-            return _unpack(self.rpc('tools/call', {'name': name, 'arguments': arguments}))
+            result = _unpack(self.rpc('tools/call', {'name': name, 'arguments': arguments}))
+            if name == 'ozon_call_method' and result.get('ok') is False:
+                raise _ToolError(_remote_failure(result))
+            return result
         except Exception as exc:
-            self.close()
-            if isinstance(exc, TimeoutError):
-                _fail('mcp_timeout')
-            if isinstance(exc, (ConnectionError, EOFError)):
-                _fail('mcp_disconnected')
-            _fail('mcp_protocol_error')
+            self._reject(exc)
 
     def close(self):
         proc, self.proc = self.proc, None
@@ -346,15 +422,20 @@ class _Session:
                     os.killpg(proc.pid, signal.SIGKILL)
                 except ProcessLookupError:
                     pass
+                except PermissionError:
+                    # macOS can report EPERM for an already exited child.
+                    if proc.poll() is None:
+                        raise
                 proc.wait(timeout=2)
             finally:
-                for stream in (proc.stdin, proc.stdout):
+                for stream in (proc.stdin, proc.stdout, proc.stderr):
                     if stream is not None:
                         stream.close()
         if self.cwd is not None:
             self.cwd.cleanup()
             self.cwd = None
         self.buffer.clear()
+        self.stderr_tail.clear()
 
 
 class Gateway:
@@ -559,21 +640,19 @@ class Gateway:
         parameters = description.get('parameters', [])
         if type(parameters) is not list:
             _fail()
-        seen = set()
-        path_names = set()
         for parameter in parameters:
-            if type(parameter) is not dict:
-                _fail()
-            name, location = parameter.get('name'), parameter.get('in')
-            if (type(name) is not str or name in seen or location not in ('query', 'path')
+            if (type(parameter) is not dict or type(parameter.get('name')) is not str
+                    or type(parameter.get('in')) is not str
                     or type(parameter.get('required', False)) is not bool):
                 _fail()
-            seen.add(name)
+        if contracts.unsupported_parameters(description):
+            _fail()
+        path_names = set()
+        for parameter in parameters:
+            name, location = parameter['name'], parameter['in']
             if location == 'path':
                 # MCP may mark a template parameter optional. The route, not
                 # that flag, makes it mandatory; identifier validation stays strict.
-                if name != 'campaignId' or '{campaignId}' not in path:
-                    _fail()
                 path_names.add(name)
             if name not in body:
                 if parameter.get('required') or location == 'path':

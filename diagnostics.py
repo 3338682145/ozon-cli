@@ -9,17 +9,21 @@ import importlib
 import json
 import os
 from pathlib import Path
+
+import runtime_config
 import re
 import stat
 
 import contracts
 from gateway import Gateway
 import history
+import lineage
 import opstasks
 import seller
 from windows import window
 
-COMMANDS = {"doctor": "[--json] [--contracts | --store STORE --sku SKU [--as-of RFC3339] [--complete-days N]]"}
+COMMANDS = {"doctor": ("[--json] [--store STORE --sku SKU [--as-of RFC3339] [--complete-days N]]"
+                       " | doctor --contracts [--against FILE] [--json | --text]")}
 _NAME = re.compile(r"[A-Za-z][A-Za-z0-9_]{0,127}\Z")
 _COUNT_KEYS = frozenset({"requestedDays", "presentDays", "missingDays"})
 
@@ -53,9 +57,9 @@ def _options(command, argv):
         if not isinstance(token, str) or not token.startswith("--"):
             raise ValueError()
         key, sep, value = token[2:].partition("=")
-        if key not in {"json", "contracts", "store", "sku", "as-of", "complete-days"} or key in options:
+        if key not in {"json", "contracts", "against", "text", "store", "sku", "as-of", "complete-days"} or key in options:
             raise ValueError()
-        if key in {"json", "contracts"}:
+        if key in {"json", "contracts", "text"}:
             if sep:
                 raise ValueError()
             options[key] = True
@@ -70,7 +74,13 @@ def _options(command, argv):
             raise ValueError()
         options[key] = value
         index += 1
-    scoped = options.keys() - {"json", "contracts"}
+    if "text" in options and "json" in options:
+        raise ValueError()
+    if ("text" in options or "against" in options) and "contracts" not in options:
+        raise ValueError()
+    if options.get("against", "").startswith("-"):
+        raise ValueError()
+    scoped = options.keys() - {"json", "contracts", "text", "against"}
     if "contracts" in options and scoped:
         raise ValueError()
     if scoped:
@@ -115,11 +125,20 @@ def _build(path, executable=False):
         return {"status": "unavailable", "version": None}
 
 
-def _mcp():
+def _mcp(*, detailed=False, against=None):
+    failure = "lineage_invalid"
     try:
         with redirect_stdout(_Sink()), redirect_stderr(_Sink()):
-            with Gateway(None) as gateway:
-                report = contracts.check(gateway)
+            methods = contracts._baseline() if detailed else None
+            if detailed:
+                index = lineage.load(methods)
+            if against is not None:
+                failure = "snapshot_unavailable"
+                report = contracts.compare_file(against, include_diff=True, _methods=methods)
+            else:
+                failure = "description_unavailable"
+                with Gateway(None) as gateway:
+                    report = contracts.check(gateway, include_diff=detailed, _methods=methods)
         items, errors = report["items"], report["errors"]
         if not isinstance(items, list) or not isinstance(errors, list):
             raise ValueError()
@@ -128,13 +147,31 @@ def _mcp():
                            if isinstance(row, dict) and isinstance(row.get("operation_id"), str)
                            and _NAME.fullmatch(row["operation_id"])})
         complete = report.get("complete") is True and not errors
-        return {"status": "ok" if complete else "failed", "checked": len(items),
-                "error_count": len(errors), "error_operations": names(errors),
-                "deprecated_operations": names([item for item in items
-                                                if isinstance(item, dict) and item.get("deprecated") is True])}
+        deprecated = [i for i in items if isinstance(i, dict) and i.get("deprecated") is True]
+        result = {"status": "ok" if complete else "failed", "checked": len(items),
+                  "error_count": len(errors), "error_operations": names(errors),
+                  "deprecated_operations": names(deprecated)}
+        if detailed:
+            failure = "impact_unavailable"
+            result["source"] = "file" if against is not None else "mcp"
+            result.update(lineage.impact(report, index))
+            result["added_count"] = sum(i["status"] == "added" for i in items)
+            result["checked"] -= result["added_count"]
+            if not items:
+                result["failure"] = "snapshot_invalid" if against is not None else "description_unavailable"
+            if result["blocked_operations"]:
+                result["status"] = "failed"
+            if any(change["breaking"] for change in result["changes"]):
+                from machine import report_failure
+                report_failure("contract_mismatch")
+        return result
     except Exception:
-        return {"status": "failed", "checked": 0, "error_count": 1,
-                "error_operations": [], "deprecated_operations": []}
+        result = {"status": "failed", "checked": 0, "error_count": 1,
+                  "error_operations": [], "deprecated_operations": []}
+        if detailed:
+            result.update(failure=failure, changes=[], blocked_operations=sorted(contracts.METHODS),
+                          unavailable_operations=sorted(contracts.METHODS))
+        return result
 
 
 def _counts(coverage):
@@ -194,14 +231,14 @@ def _coverage(options, resolved, stdin, environ):
         return {"status": "failed", "window": resolved}, 1
 
 
-def _paths():
-    root = Path(__file__).resolve().parent
-    installed = root.parent.name == "releases" or (root / "release.json").exists()
-    home = Path.home()
+def _paths(*, contracts_only=False):
+    installed = runtime_config.managed_root() is not None
+    if contracts_only:
+        return installed, {}
     return installed, {
-        "data_go": home / "work/ozon-runtime/data/bin/ozondata",
-        "ozon_ops": root / "deps/ops/engine.py" if installed else home / "Workspace/OzonOps/engine.py",
-        "seller": root / "deps/seller/scripts/run.sh" if installed else home / ".agents/skills/ozon-seller/scripts/run.sh",
+        "data_go": runtime_config.data_bin(),
+        "ozon_ops": runtime_config.ops_paths()[0],
+        "seller": runtime_config.seller_root() / "scripts/run.sh",
     }
 
 
@@ -323,7 +360,7 @@ def run(command, argv, stdin, stdout, stderr, environ):
     except Exception:
         stderr.write("Invalid doctor options.\n")
         return 2
-    installed, paths = _paths()
+    installed, paths = _paths(contracts_only=bool(options.get("contracts")))
     runtime_check = _runtime_check(installed)
     if runtime_check["status"] == "failed":
         result = {"read_only": True, "status": "failed",
@@ -331,16 +368,20 @@ def run(command, argv, stdin, stdout, stderr, environ):
                   "integrations": {name: {"status": "not_checked"} for name in paths},
                   "checks": _unchecked_readiness(runtime_check),
                   "data_coverage": {"status": "not_checked"}}
-        stdout.write(json.dumps(result, ensure_ascii=False, allow_nan=False) + "\n")
+        if options.get("text"):
+            stdout.write("FAILED  runtime verification failed\n")
+        else:
+            stdout.write(json.dumps(result, ensure_ascii=False, allow_nan=False) + "\n")
         return 1
-    mcp = _mcp()
     if options.get("contracts"):
+        mcp = _mcp(detailed=True, against=options.get("against"))
         failed = mcp["status"] != "ok"
         result = {"read_only": True, "mcp": mcp, "status": "failed" if failed else "ok"}
         if installed:
             result["checks"] = {"runtime": runtime_check}
-        stdout.write(json.dumps(result) + "\n")
+        stdout.write(lineage.render(mcp) if options.get("text") else json.dumps(result) + "\n")
         return 1 if failed else 0
+    mcp = _mcp()
     local = {name: _build(path, name != "ozon_ops") for name, path in paths.items()}
     checks = _readiness(options, resolved, stdin, environ, installed, runtime_check=runtime_check)
     coverage, code = _coverage(options, resolved, stdin, environ)

@@ -6,7 +6,9 @@ import json
 import re
 import subprocess
 from datetime import date, datetime, timezone
-from pathlib import Path
+
+import runtime_config
+from runtime_config import sku_table as _sku_table
 
 _HELP = "--live ozondata --store STORE --sku SKU --as-of RFC3339 [--from DATE --to DATE | --days N | --complete-days N] [--tz ZONE]"
 COMMANDS = {
@@ -23,16 +25,6 @@ COMMANDS["data health"] = "[--store STORE --sku SKU]"
 COMMANDS["data observations"] = "--store STORE --kind order|ads|stock|price --from YYYY-MM-DD --to YYYY-MM-DD --as-of RFC3339 [--sku SKU] [--candidate] [--limit 1..500] [--cursor TOKEN] (pagination object with limit/cursor; otherwise all pages as array)"
 
 
-def _sku_table(module):
-    root = Path(module).resolve().parent
-    installed = root.parent.name == "releases" or (root / "release.json").exists()
-    return (root / "deps/ops/operations/sku.md" if installed else
-            Path.home() / "Workspace/OzonOps/operations/sku.md")
-
-
-SKU_TABLE = _sku_table(__file__)
-BINARY = Path.home() / "work/ozon-runtime/data/bin/ozondata"
-CANDIDATE_BINARY = Path.home() / "Data/ozon-replay/cli-candidate/bin/ozondata"
 MAX_OUTPUT = 4 * 1024 * 1024
 MAX_OBSERVATION_OUTPUT = 16 * 1024 * 1024
 MAX_OBSERVATION_PAGES = 1000
@@ -91,7 +83,7 @@ def _now():
 def table_skus(store, *, preview=None):
     """Read once. preview=(version, UTC effective time) suggests, never confirms."""
     try:
-        with SKU_TABLE.open(encoding="utf-8") as source:
+        with _sku_table(__file__).open(encoding="utf-8") as source:
             text = source.read(65537)
     except (OSError, UnicodeError):
         raise HistoryError("Authoritative SKU table unavailable.", "history_unavailable") from None
@@ -368,16 +360,15 @@ def _legacy_observation_oversize(diagnostic):
 
 
 def _go_process(arguments, candidate=False):
-    """Fixed trusted executable and data root; no inherited process environment."""
-    binary = CANDIDATE_BINARY if candidate else BINARY
+    """Explicit trusted executable and data root; no inherited process environment."""
+    binary = runtime_config.data_bin(candidate)
     observations = arguments[0] == "observations"
     args = [str(binary)] + arguments
     try:
         result = subprocess.run(args, input=b"", stdout=subprocess.PIPE,
                                 stderr=subprocess.PIPE if observations else subprocess.DEVNULL,
                                 timeout=30, check=False,
-                                env={"OZON_DATA_HOME": str(CANDIDATE_BINARY.parent.parent if candidate else
-                                                          Path.home() / "Data/Ozon/databases/ozondata")})
+                                env={"OZON_DATA_HOME": str(runtime_config.data_home(candidate))})
     except subprocess.TimeoutExpired:
         raise HistoryError("Go read-only query timed out.", "history_timeout") from None
     except (OSError, subprocess.SubprocessError):
@@ -642,7 +633,7 @@ def run(command, argv, stdin, stdout, stderr, environ):
         options, include = parse_options(command, argv)
         if command == "data health" and not options:
             # Presence check only: no child process and no database access.
-            present = BINARY.is_file()
+            present = runtime_config.data_bin().is_file()
             stdout.write(json.dumps({"installed": present, "read_only": True,
                                      "database_checked": False}) + "\n")
             return 0 if present else 2

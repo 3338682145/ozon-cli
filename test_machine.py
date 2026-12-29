@@ -4,9 +4,11 @@ import json
 import subprocess
 import unittest
 from contextlib import ExitStack
+from pathlib import Path
 from unittest.mock import Mock, patch
 
 import cli
+import cli_args
 import history
 import machine
 
@@ -286,7 +288,7 @@ class MachineTest(unittest.TestCase):
         with ExitStack() as stack:
             child = stack.enter_context(patch('history.subprocess.run', side_effect=responses))
             gateway = stack.enter_context(patch('gateway.Gateway', side_effect=AssertionError('offline')))
-            stack.enter_context(patch.object(cli, '_normalize_stores', side_effect=lambda a, e: (a, e)))
+            stack.enter_context(patch.object(cli_args, 'normalize_stores', side_effect=lambda a, e: (a, e)))
             for name, value in (limits or {}).items():
                 stack.enter_context(patch.object(history, name, value))
             code = cli.main(args, stdin=io.StringIO(), stdout=out, stderr=err, environ={})
@@ -407,7 +409,7 @@ class MachineTest(unittest.TestCase):
             report = dict(fixture.report, status=status)
             with patch.object(history, 'resolve_window', return_value=fixture.window), patch.object(
                     history.subprocess, 'run', return_value=self.observation_process(report, child_code)), patch.object(
-                    cli, '_normalize_stores', side_effect=lambda a, e: (a, e)):
+                    cli_args, 'normalize_stores', side_effect=lambda a, e: (a, e)):
                 code, envelope, _ = self.real(['ops', 'history'] + fixture.args)
             self.assertEqual(code, 1)
             self.assertEqual(envelope['errors'][0]['code'], expected)
@@ -421,10 +423,10 @@ class MachineTest(unittest.TestCase):
         from unittest.mock import mock_open
         fixture = ConfirmedRosterTests()
         text = fixture.confirmed(5)
-        with patch.object(type(history.SKU_TABLE), 'open', mock_open(read_data=text)), patch.object(
+        with patch.object(Path, 'open', mock_open(read_data=text)), patch.object(
                 history, 'resolve_window', return_value={}), patch.object(
                 history, 'fetch_history', return_value=({'status': 'ok', 'identity': {'offerIds': ['REBOUND']}}, 0)), patch.object(
-                cli, '_normalize_stores', side_effect=lambda a, e: (a, e)):
+                cli_args, 'normalize_stores', side_effect=lambda a, e: (a, e)):
             code, envelope, _ = self.real(['ops', 'daily', '--store', 'demo', '--as-of', '2026-01-02T00:00:00Z'])
         self.assertEqual(code, 1)
         self.assertEqual(envelope['errors'][0]['code'], 'history_query_failed')
@@ -452,7 +454,7 @@ class MachineTest(unittest.TestCase):
     def test_real_fbo_list_is_not_rewritten_to_order_list(self):
         data = {'items': [], 'complete': True, 'errors': [], 'meta': {}}
         with (patch('gateway.Gateway'), patch('business.run', return_value=data) as run,
-              patch.object(cli, '_resolve_store', return_value='demo')):
+              patch.object(cli_args, 'resolve_store', return_value='demo')):
             out, err = io.StringIO(), io.StringIO()
             code = cli.main(['--machine', 'fbo', 'list', '--store', 'demo', '--status', 'delivered'],
                             stdin=io.StringIO(), stdout=out, stderr=err,
@@ -475,7 +477,7 @@ class MachineTest(unittest.TestCase):
             data = {'items': [{'sku': 'synthetic'}], 'complete': complete, 'errors': [], 'meta': {}}
             with (patch('gateway.Gateway') as gateway,
                   patch('business.run', return_value=data),
-                  patch.object(cli, '_resolve_store', return_value='demo')):
+                  patch.object(cli_args, 'resolve_store', return_value='demo')):
                 out, err = io.StringIO(), io.StringIO()
                 code = machine.run(cli.main, ['price', 'get', '--sku', '7', '--store', 'demo'],
                                    io.StringIO(), out, err, {'OZON_CLI_STORE': 'demo'})
@@ -487,7 +489,7 @@ class MachineTest(unittest.TestCase):
         receipt = {'status': 'preview', 'intent_id': 'synthetic', 'token': 'synthetic-token',
                    'confirmation': 'APPLY synthetic synthetic-token'}
         with (patch('gateway.Gateway'), patch('guard.execute', return_value=receipt) as execute,
-              patch.object(cli, '_resolve_store', return_value='demo')):
+              patch.object(cli_args, 'resolve_store', return_value='demo')):
             out, err = io.StringIO(), io.StringIO()
             code = machine.run(cli.main, ['price', 'set', '--store', 'demo', '--product-id', '7',
                                          '--price', '1', '--currency', 'RUB'], io.StringIO(),

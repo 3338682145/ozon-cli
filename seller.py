@@ -8,6 +8,8 @@ import importlib.metadata
 import json
 import os
 from pathlib import Path
+
+import runtime_config
 import re
 import subprocess
 import tempfile
@@ -188,15 +190,8 @@ def _snapshot(value):
 
 
 def _paths():
-    home = Path.home()
-    package = Path(__file__).resolve().parent
-    # Installed releases must never fall back to a mutable home skill, even
-    # when bundled files are missing. Readiness checks reject that case.
-    if package.parent.name == 'releases' or (package / 'release.json').exists():
-        root = package / 'deps/seller'
-    else:
-        root = home / '.agents/skills/ozon-seller'
-    return root / 'scripts/run.sh', home / '.ozon-seller/venv/bin/python', root / 'requirements.txt'
+    root = runtime_config.seller_root()
+    return root / 'scripts/run.sh', runtime_config.seller_python(), root / 'requirements.txt'
 
 
 def _ready(python, requirements):
@@ -490,7 +485,7 @@ def run(command, argv, stdin, stdout, stderr, environ):
             raise ValueError('Skill launcher is unavailable')
         # Do not copy the invoking environment: no API keys, tokens, proxy or
         # browser-authorization switches are inherited.
-        child_env = {'HOME': str(Path.home()), 'PATH': '/usr/bin:/bin',
+        child_env = {'HOME': str(Path.home()), 'PATH': runtime_config.seller_path(),
                      'LANG': 'C.UTF-8', 'PYTHONDONTWRITEBYTECODE': '1',
                      'PYTHONNOUSERSITE': '1', 'PIP_NO_INDEX': '1',
                      'PIP_DISABLE_PIP_VERSION_CHECK': '1',

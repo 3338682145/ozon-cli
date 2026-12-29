@@ -19,7 +19,8 @@ PROJECT_FILES = (
     'permissions.json', 'guard.py', 'windows.py', 'stores.py', 'trade.py',
     'ads.py', 'listing.py', 'supply.py', 'records.py', 'history.py',
     'opstasks.py', 'seller.py', 'diagnostics.py', 'machine.py', 'release.py',
-    'paging.py', 'contracts.json', 'preflight.py', 'read_status.py',
+    'paging.py', 'contracts.json', 'lineage.py', 'lineage.json', 'preflight.py', 'read_status.py', 'runtime_config.py',
+    'cli_args.py', 'cli_dispatch.py', 'text_rules.py',
 )
 
 
@@ -365,6 +366,7 @@ class ReleaseTests(unittest.TestCase):
 
     def test_paging_contracts_and_seller_entrypoint_are_required(self):
         for parent, name in ((self.source, 'paging.py'), (self.source, 'contracts.json'),
+                             (self.source, 'lineage.json'), (self.source, 'lineage.py'),
                              (self.seller, 'ozon.py')):
             path = parent / name
             content = path.read_bytes()
@@ -373,7 +375,7 @@ class ReleaseTests(unittest.TestCase):
                 self.install()
             path.write_bytes(content)
         directory = self.install()
-        for name in ('paging.py', 'contracts.json', 'preflight.py', 'deps/seller/ozon.py'):
+        for name in ('paging.py', 'contracts.json', 'lineage.json', 'lineage.py', 'preflight.py', 'deps/seller/ozon.py'):
             path = directory / name
             content = path.read_bytes()
             path.unlink()

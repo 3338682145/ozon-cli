@@ -306,6 +306,40 @@ class ListingTests(unittest.TestCase):
                 self.assertNotIn('weight', self.g.product)
                 self.assertNotIn('price', self.g.details)
 
+    def test_only_matching_pending_task_may_wait_and_verify_defaults_to_one_read(self):
+        plan = m.prepare(self.g, 'image replace', {'offer': 'SYNTH-1', 'image': [A, B]})
+        receipt = {'task_id': 7}
+        self.g.task['result']['items'][0]['status'] = 'pending'
+        self.g.calls.clear()
+        self.assertIs(m.verify(self.g, plan, receipt), False)
+        self.assertEqual(self.g.calls, [(m.TASK, receipt)])
+        for change in ({'status': 'skipped'}, {'status': 'processing'}, {'offer_id': 'other'},
+                       {'product_id': 43}, {'product_id': None}, {'errors': [{'code': 'failed'}]},
+                       {'error': 'failed'}, {'success': False}, {'task_id': 8}):
+            with self.subTest(change=change):
+                task = copy.deepcopy(self.g.task)
+                task['result']['items'][0].update(change)
+                delays = []
+                with patch.object(self.g, 'call', return_value=task) as call:
+                    self.assertIs(m.verify(self.g, plan, receipt, wait=delays.append), False)
+                    call.assert_called_once_with(m.TASK, receipt)
+                self.assertEqual(delays, [])
+
+    def test_pending_create_cannot_change_assigned_identity_or_use_conflicting_receipts(self):
+        self.g.product = None
+        plan = m.prepare(self.g, 'listing create', self.opts)
+        self.install_import(plan)
+        receipt = {'result': {'task_id': 7}}
+        for bad in (dict(receipt, task_id=6), {'result': {'task_id': 7, 'error': 'bad'}}):
+            self.g.calls.clear()
+            self.assertFalse(m.verify(self.g, plan, bad))
+            self.assertEqual(self.g.calls, [])
+        self.g.task['result']['items'][0].update(status='pending', product_id=43)
+        def complete(_):
+            self.g.task['result']['items'][0].update(status='imported', product_id=42)
+        self.assertFalse(m.verify(self.g, plan, receipt, wait=complete))
+        self.assertEqual(self.g.calls, [(m.TASK, {'task_id': 7})] * 2)
+
     def test_details_identity_and_missing_evidence_fail_closed(self):
         plan = m.prepare(self.g, 'listing update', self.opts)
         receipt = {'result': {'task_id': 7}}

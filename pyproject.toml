@@ -1,0 +1,61 @@
+[build-system]
+requires = ["hatchling>=1.26"]
+build-backend = "hatchling.build"
+
+[project]
+name = "ozon-cli"
+version = "2.2.3"
+description = "Ozon Seller and Performance command-line client"
+requires-python = ">=3.11"
+classifiers = ["Operating System :: POSIX"]
+
+[project.scripts]
+ozon = "ozon_cli:main"
+ozon-lite = "ozon_cli:main"
+
+[tool.hatch.build.targets.sdist]
+only-include = [
+    "src/ozon_cli", "pyproject.toml",
+    "ads.py", "business.py", "cli.py", "cli_args.py",
+    "cli_dispatch.py", "contracts.json", "contracts.py", "diagnostics.py",
+    "gateway.py", "guard.py", "history.py", "listing.py",
+    "lineage.py", "lineage.json", "machine.py", "opstasks.py", "paging.py", "permissions.json",
+    "preflight.py", "read_status.py", "records.py", "release.py",
+    "runtime_config.py", "seller.py", "stores.py", "supply.py",
+    "text_rules.py", "trade.py", "windows.py",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/ozon_cli"]
+
+# Keep the existing standalone release layout private to the CLI process.
+[tool.hatch.build.targets.wheel.force-include]
+"ads.py" = "ozon_cli/_runtime/ads.py"
+"business.py" = "ozon_cli/_runtime/business.py"
+"cli.py" = "ozon_cli/_runtime/cli.py"
+"cli_args.py" = "ozon_cli/_runtime/cli_args.py"
+"cli_dispatch.py" = "ozon_cli/_runtime/cli_dispatch.py"
+"contracts.json" = "ozon_cli/_runtime/contracts.json"
+"contracts.py" = "ozon_cli/_runtime/contracts.py"
+"diagnostics.py" = "ozon_cli/_runtime/diagnostics.py"
+"gateway.py" = "ozon_cli/_runtime/gateway.py"
+"guard.py" = "ozon_cli/_runtime/guard.py"
+"history.py" = "ozon_cli/_runtime/history.py"
+"lineage.py" = "ozon_cli/_runtime/lineage.py"
+"lineage.json" = "ozon_cli/_runtime/lineage.json"
+"listing.py" = "ozon_cli/_runtime/listing.py"
+"machine.py" = "ozon_cli/_runtime/machine.py"
+"opstasks.py" = "ozon_cli/_runtime/opstasks.py"
+"paging.py" = "ozon_cli/_runtime/paging.py"
+"permissions.json" = "ozon_cli/_runtime/permissions.json"
+"preflight.py" = "ozon_cli/_runtime/preflight.py"
+"read_status.py" = "ozon_cli/_runtime/read_status.py"
+"records.py" = "ozon_cli/_runtime/records.py"
+"release.py" = "ozon_cli/_runtime/release.py"
+"runtime_config.py" = "ozon_cli/_runtime/runtime_config.py"
+"seller.py" = "ozon_cli/_runtime/seller.py"
+"stores.py" = "ozon_cli/_runtime/stores.py"
+"supply.py" = "ozon_cli/_runtime/supply.py"
+"text_rules.py" = "ozon_cli/_runtime/text_rules.py"
+"trade.py" = "ozon_cli/_runtime/trade.py"
+"windows.py" = "ozon_cli/_runtime/windows.py"

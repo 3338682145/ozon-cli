@@ -10,6 +10,7 @@ import stat
 from urllib.parse import urlsplit
 
 from read_status import read_failed
+from text_rules import has_control
 
 READS = {'listing status', 'image list'}
 WRITES = {'listing create', 'listing update', 'listing archive',
@@ -45,7 +46,7 @@ def _call(g, op, params):
 
 def _text(value, maximum=512):
     if (type(value) is not str or not value.strip() or value != value.strip()
-            or len(value) > maximum or any(ord(c) < 32 or ord(c) == 127 for c in value)):
+            or len(value) > maximum or has_control(value)):
         _fail()
     return value
 
@@ -348,29 +349,64 @@ def _prepare(g, command, opts):
             'before': before, 'expected': expected, 'command': command, 'offer': offer}
 
 
-def verify(g, plan, receipt):
-    """One verification attempt, never polling or treating a task id as success."""
+def _imported_id(g, task_id, offer, before, wait):
+    """Only a pending, unambiguous single-offer task permits another read."""
+    ident = _integer(before['id']) if before is not None else None
+    delays = (1, 2, 4) if wait is not None else ()
+    for delay in (0, *delays):
+        if delay:
+            wait(delay)
+        response = _call(g, TASK, {'task_id': task_id})
+        task = response.get('result')
+        if (type(task) is not dict or type(task.get('items')) is not list
+                or len(task['items']) != 1 or type(task['items'][0]) is not dict
+                or type(task.get('total', 1)) is not int or task.get('total', 1) != 1):
+            _fail()
+        item = task['items'][0]
+        for source in (response, task, item):
+            if 'task_id' in source and _integer(source['task_id']) != task_id:
+                _fail()
+        # The task item requires an empty errors array, unlike an envelope.
+        if (item.get('offer_id') != offer or item.get('errors') != []
+                or read_failed({k: v for k, v in item.items() if k != 'errors'})):
+            _fail()
+        # A new card may not yet have an ID. Once observed it must stay bound.
+        if item.get('status') == 'pending' and ident is None and 'product_id' not in item:
+            continue
+        product_id = _integer(item.get('product_id'))
+        if ident is not None and product_id != ident:
+            _fail()
+        ident = product_id
+        if item.get('status') == 'imported':
+            return ident
+        if item.get('status') != 'pending':
+            _fail()
+    _fail()
+
+
+def verify(g, plan, receipt, *, wait=None):
+    """Verify once by default. Guard may opt into bounded task reads after submission."""
     try:
-        if (type(plan) is not dict or type(receipt) is not dict
-                or {'error', 'errors', '_raw'} & receipt.keys()):
+        if type(plan) is not dict or read_failed(receipt):
             return False
         command, offer, before = plan['command'], plan['offer'], plan['before']
         if command not in WRITES or plan['target'] != 'listing:offer:' + offer:
             return False
         expected = plan['expected']
-        if command in {'listing create', 'listing update'}:
-            task_id = _integer(receipt['result']['task_id'])
-            task = _call(g, TASK, {'task_id': task_id}).get('result')
-            if type(task) is not dict or type(task.get('items')) is not list or len(task['items']) != 1:
+        if command in {'listing create', 'listing update'} or command.startswith('image '):
+            pictures = command.startswith('image ')
+            task_id = _integer(receipt['task_id'] if pictures else receipt['result']['task_id'])
+            other = receipt.get('result') if pictures else receipt
+            if type(other) is dict and 'task_id' in other and _integer(other['task_id']) != task_id:
                 return False
-            imported = task['items'][0]
-            if (type(imported) is not dict or imported.get('offer_id') != offer
-                    or imported.get('status') != 'imported' or imported.get('errors') != []):
+            if (command == 'listing create') != (before is None):
                 return False
-            ident = _integer(imported.get('product_id'))
+            ident = _imported_id(g, task_id, offer, before, wait)
             current = _product(g, offer=offer)
-            if _integer(current['id']) != ident or (before is not None and _integer(before['id']) != ident):
+            if _integer(current['id']) != ident:
                 return False
+            if pictures:
+                return _photos(g, ident) == expected
             details = _details(g, ident, offer)
             current = {key: value for key, value in current.items() if key not in DETAIL_FIELDS}
             current.update(details)
@@ -394,21 +430,6 @@ def verify(g, plan, receipt):
                 return False
             current = _product(g, product_id=_integer(before['id']))
             return current['offer_id'] == offer and current.get('is_archived') is expected['is_archived']
-        if command.startswith('image '):
-            # Pictures imports are also asynchronous; the receipt alone proves nothing.
-            task_id = _integer(receipt.get('task_id'))
-            task = _call(g, TASK, {'task_id': task_id}).get('result')
-            if type(task) is not dict or type(task.get('items')) is not list or len(task['items']) != 1:
-                return False
-            done = task['items'][0]
-            if (type(done) is not dict or done.get('offer_id') != offer
-                    or done.get('status') != 'imported' or done.get('errors') != []
-                    or _integer(done.get('product_id')) != _integer(before['id'])):
-                return False
-            current = _product(g, offer=offer)
-            if _integer(current['id']) != _integer(before['id']):
-                return False
-            return _photos(g, _integer(before['id'])) == expected
         return False
     except Exception:
         return False

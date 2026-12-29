@@ -25,6 +25,7 @@ def report_failure(code):
         return
     if ACTIVE.get() and _FAILURE.get() is None and code in {
             'mcp_launch_failed', 'mcp_timeout', 'mcp_disconnected', 'mcp_protocol_error',
+            'mcp_certificate_error',
             'authentication_failed', 'permission_denied', 'contract_mismatch',
             'upstream_failed', 'pagination_incomplete', 'store_mismatch'}:
         _FAILURE.set(code)
@@ -33,7 +34,7 @@ def report_failure(code):
 MAX_OUTPUT = 16 * 1024 * 1024
 _SWITCHES = {'--json', '--apply', '--all', '--full', '--allow-network',
              '--allow-browser', '--confirm-report-access', '--collect',
-             '--contracts', '--candidate', '--help', '-h'}
+             '--contracts', '--text', '--candidate', '--help', '-h'}
 _SECRET = re.compile(r'authorization|credential|password|secret|token|confirmation|apikey|clientid', re.I)
 _APPLY = re.compile(r'\bAPPLY\s+\S+\s+\S+')
 

@@ -20,12 +20,15 @@ import subprocess
 import sys
 import tempfile
 
+import runtime_config
+
 CLI_FILES = (
     'ozon', 'cli.py', 'business.py', 'gateway.py', 'contracts.py',
     'permissions.json', 'guard.py', 'windows.py', 'stores.py', 'trade.py',
     'ads.py', 'listing.py', 'supply.py', 'records.py', 'history.py',
     'opstasks.py', 'seller.py', 'diagnostics.py', 'machine.py', 'release.py',
-    'paging.py', 'contracts.json', 'preflight.py', 'read_status.py',
+    'paging.py', 'contracts.json', 'lineage.py', 'lineage.json', 'preflight.py', 'read_status.py', 'runtime_config.py',
+    'cli_args.py', 'cli_dispatch.py', 'text_rules.py',
 )
 OPS_FILES = ('engine.py', 'operations/sku.md')
 SELLER_TASK_FILES = ('tasks/keywords.json', 'tasks/what_to_sell_queries.json')
@@ -111,9 +114,8 @@ def _fingerprint(path):
 def _python(path):
     # Only these fixed HOME launchers may run, isolated and without site imports.
     path = Path(path)
-    home = Path.home()
-    if path not in {home / 'work/ozon-mcp/.venv/bin/python',
-                    home / '.ozon-seller/venv/bin/python'}:
+    if path not in {runtime_config.mcp_root() / '.venv/bin/python',
+                    runtime_config.seller_python()}:
         _fail()
     if not path.is_file() or not os.access(path, os.X_OK):
         _fail()
@@ -146,9 +148,9 @@ def _python(path):
     site = _directory(sites[0])
     if site.parent.name != 'python' + '.'.join(map(str, actual[:2])):
         _fail()
-    if path == home / 'work/ozon-mcp/.venv/bin/python':
+    if path == runtime_config.mcp_root() / '.venv/bin/python':
         target = _read(site / '_editable_impl_ozon_mcp.pth', 65536).decode('utf-8')
-        if target.strip() != str(home / 'work/ozon-mcp/src'):
+        if target.strip() != str(runtime_config.mcp_root() / 'src'):
             _fail()
     distributions = {}
     files = {}
@@ -203,7 +205,7 @@ def _mcp_sources(root):
 def _runtime():
     """Fixed actual-HOME integrations only; no Workspace source dependency."""
     home = Path.home()
-    go = home / 'work/ozon-runtime/data/bin/ozondata'
+    go = runtime_config.managed_data_bin()
     with _phase('go-runtime'):
         binary = _read(go)
         if not os.access(go, os.X_OK):
@@ -214,14 +216,14 @@ def _runtime():
         if not versions:
             _fail()
         go_build = _fingerprint(go)
-    mcp = home / 'work/ozon-mcp/.venv/bin'
+    mcp = runtime_config.mcp_root() / '.venv/bin'
     with _phase('mcp-python'):
         python_mcp = _python(mcp / 'python')
     with _phase('mcp-sources'):
         launcher = _fingerprint(mcp / 'ozon-mcp')
-        sources = _mcp_sources(home / 'work/ozon-mcp')
+        sources = _mcp_sources(runtime_config.mcp_root())
     with _phase('seller-python'):
-        python_seller = _python(home / '.ozon-seller/venv/bin/python')
+        python_seller = _python(runtime_config.seller_python())
     return {'home': str(home), 'go': {'build': go_build, 'toolchains': versions},
             'python_mcp': python_mcp, 'mcp_launcher': launcher,
             'mcp_sources': sources, 'python_seller': python_seller}

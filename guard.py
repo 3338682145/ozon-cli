@@ -14,6 +14,8 @@ import stat
 import threading
 import time
 
+from text_rules import has_control
+
 TTL = 30 * 60
 _DIRECTORY = '.ozon-cli-lite'
 _DATABASE = 'guard.sqlite3'
@@ -86,7 +88,7 @@ def _safe_plan(value, env, depth=0, path=()):
         multiline = (path[:-4] in (('params', 'items', 0, 'attributes'),
                                     ('expected', 'attributes'), ('before', 'attributes'))
                      and path[-4:] == (4191, 'values', 0, 'value'))
-        if len(value) > 65536 or any(ord(c) < 32 and not (multiline and c == '\n') for c in value):
+        if len(value) > 65536 or has_control(value, allow_lf=multiline):
             _reject()
         for key in ('OZON_API_KEY', 'OZON_PERFORMANCE_CLIENT_SECRET'):
             secret = env.get(key)
@@ -231,6 +233,10 @@ def _connect_locked(*, readonly=False, nonblocking=False):
 
 def _event(db, ident, state, now):
     db.execute('UPDATE intents SET state=? WHERE id=?', (state, ident))
+    _audit(db, ident, state, now)
+
+
+def _audit(db, ident, state, now):
     db.execute('INSERT INTO audit(intent_id,state,at) VALUES (?,?,?)', (ident, state, now))
 
 
@@ -406,7 +412,16 @@ def execute(g, module, command, opts, *, store, apply=False, stdin=None,
         receipt = g.submit(plan['op'], json.loads(_json(plan['params'])))
         ids = _receipt_ids(receipt, plan)
         _save_receipt(ident, ids, db=db)
-        verified = module.verify(g, json.loads(_json(plan)), receipt) is True
+        options = {}
+        if plan['op'] in ('ProductAPI_ImportProductsV3', 'ProductImportPicturesV2'):
+            def wait(seconds):
+                # Keep the consumed sending intent and the writer lock through read-back.
+                _audit(db, ident, 'waiting', time.time())
+                time.sleep(seconds)
+                if _binding(g, store) != fingerprint:
+                    _reject()
+            options['wait'] = wait
+        verified = module.verify(g, json.loads(_json(plan)), receipt, **options) is True
         if _binding(g, store) != fingerprint:
             verified = False
         state = 'verified' if verified else 'unknown'

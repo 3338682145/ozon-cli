@@ -432,6 +432,38 @@ class IntegrationTests(unittest.TestCase):
                 self.invoke([*args, '--apply'], preview['confirmation'] + '\n')
                 self.assertEqual(len(self.service.writes), 1)
 
+    def test_pending_import_waits_with_consumed_intent_then_checks_actual_product(self):
+        for args, op, initial, _, reads in self.remaining_write_cases():
+            if op not in {IMPORT, PIC_IMPORT}:
+                continue
+            with self.subTest(command=args[:2]), self.isolated_case(initial):
+                preview = self.preview(args)
+                read = self.service.read
+
+                def delayed(endpoint, *params, **kwargs):
+                    result = read(endpoint, *params, **kwargs)
+                    if endpoint == TASK and len(self.service.task_reads) == 1:
+                        row = result['result']['items'][0]
+                        row['status'] = 'pending'
+                        if args[:2] == ['listing', 'create']:
+                            del row['product_id']
+                    return result
+
+                with patch.object(self.service, 'read', side_effect=delayed), patch('guard.time.sleep') as wait:
+                    code, receipt, error, start = self.apply_once(args, preview)
+                self.assertEqual((code, receipt.get('status')), (0, 'verified'), error)
+                wait.assert_called_once_with(1)
+                _, report, _ = self.invoke(['write', 'inspect', '--intent-id', preview['intent_id']])
+                self.assertEqual([row['state'] for row in report['audit']],
+                                 ['pending', 'sending', 'waiting', 'verified'])
+                sent = next(i for i in range(start, len(self.service.calls))
+                            if self.service.calls[i][0] == op)
+                self.assertEqual([row[0] for row in self.service.calls[sent + 1:]], [TASK, *reads])
+                self.assertEqual(self.service.task_reads, [{'task_id': 701}] * 2)
+                self.assert_local_receipt(receipt, 0)
+                self.invoke([*args, '--apply'], preview['confirmation'] + '\n')
+                self.assertEqual(len(self.service.writes), 1)
+
     def test_import_task_number_is_not_completion(self):
         for args, op, initial, _, _ in self.remaining_write_cases():
             if op not in {IMPORT, PIC_IMPORT}:
@@ -440,17 +472,78 @@ class IntegrationTests(unittest.TestCase):
                 with self.subTest(command=args[:2], status=status), self.isolated_case(initial):
                     preview = self.preview(args)
                     self.service.task_status = status
-                    code, receipt, error, start = self.apply_once(args, preview)
+                    with patch('guard.time.sleep') as wait:
+                        code, receipt, error, start = self.apply_once(args, preview)
+                    delays = [1, 2, 4] if status == 'pending' else []
+                    self.assertEqual([c.args[0] for c in wait.call_args_list], delays)
                     self.assertNotEqual(code, 0, error)
                     self.assertEqual(receipt.get('status'), 'unknown')
                     self.assertEqual(receipt.get('task_id'), 701)
-                    self.assertEqual(self.service.task_reads, [{'task_id': 701}])
+                    self.assertEqual(self.service.task_reads, [{'task_id': 701}] * (1 + len(delays)))
                     sent = next(i for i in range(start, len(self.service.calls))
                                 if self.service.calls[i][0] == op)
-                    self.assertEqual([row[0] for row in self.service.calls[sent + 1:]], [TASK])
+                    self.assertEqual([row[0] for row in self.service.calls[sent + 1:]],
+                                     [TASK] * (1 + len(delays)))
                     self.assert_local_receipt(receipt, code)
                     self.invoke([*args, '--apply'], preview['confirmation'] + '\n')
                     self.assertEqual(len(self.service.writes), 1)
+
+    def test_wait_failure_preserves_receipt_and_blocks_replay_and_new_preview(self):
+        args = ['image', 'replace', '--offer', 'offline-offer', '--image', C]
+        for case in ('disconnect', 'interrupt', 'wrong_identity', 'stale', 'timeout'):
+            with self.subTest(case=case), self.isolated_case({'stale': case == 'stale'}):
+                preview = self.preview(args)
+                read = self.service.read
+
+                def transition(endpoint, *params, **kwargs):
+                    result = read(endpoint, *params, **kwargs)
+                    if endpoint == TASK:
+                        row = result['result']['items'][0]
+                        if len(self.service.task_reads) == 1 or case == 'timeout':
+                            row['status'] = 'pending'
+                        elif case == 'disconnect':
+                            raise ConnectionError('read interrupted')
+                        elif case == 'wrong_identity':
+                            row['product_id'] = 42
+                    return result
+
+                with patch.object(self.service, 'read', side_effect=transition), patch(
+                        'guard.time.sleep', side_effect=KeyboardInterrupt if case == 'interrupt' else None):
+                    code, receipt, _, _ = self.apply_once(args, preview)
+                self.assertNotEqual(code, 0)
+                if case != 'interrupt':
+                    self.assertEqual(receipt.get('status'), 'unknown')
+                ident = preview['intent_id']
+                _, saved, _ = self.invoke(['write', 'status', '--intent-id', ident])
+                self.assertEqual((saved['status'], saved['task_id']), ('unknown', 701))
+                _, report, _ = self.invoke(['write', 'inspect', '--intent-id', ident])
+                self.assertIn('waiting', [row['state'] for row in report['audit']])
+                self.assertFalse(report['retry_allowed'])
+                for command, token in [(args, ''), ([*args, '--apply'], preview['confirmation'] + '\n')]:
+                    code, blocked, _ = self.invoke(command, token)
+                    self.assertNotEqual(code, 0)
+                    self.assertEqual(blocked['status'], 'unknown')
+                self.assertEqual(len(self.service.writes), 1)
+
+    def test_description_line_breaks_roundtrip_and_other_fields_reject_controls(self):
+        attrs = Path(self.home) / 'attributes.json'
+        args = ['listing', 'update', *LISTING_OPTIONS, '--attributes-file', str(attrs)]
+        for ident, value in [(4191, 'a\tb'), (4191, 'a\rb'), (4191, 'a\x00b'),
+                             (4190, 'a\nb'), (4190, 'a\r\nb')]:
+            with self.subTest(ident=ident, value=value):
+                attrs.write_text(json.dumps([{'id': ident, 'values': [{'value': value}]}]))
+                self.assertNotEqual(self.invoke(args)[0], 0)
+        for value in ('a\nb', 'a\r\nb'):
+            with self.subTest(value=value):
+                attrs.write_text(json.dumps([{'id': 4191, 'values': [{'value': value}]}]))
+                invalid = args.copy()
+                invalid[invalid.index('--name') + 1] = value
+                self.assertNotEqual(self.invoke(invalid)[0], 0)
+                self.roundtrip(args, IMPORT)
+                item = self.service.writes[-1][3]['items'][0]
+                self.assertEqual(item['attributes'][0]['values'][0]['value'], 'a\nb')
+                # Simulate CRLF in the stored before snapshot on the next update.
+                self.service.details['attributes'][0]['values'][0]['value'] = 'a\r\nb'
 
     def test_remaining_commands_reject_extra_options_and_cross_store(self):
         for args, _, initial, _, _ in self.remaining_write_cases():

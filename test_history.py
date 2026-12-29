@@ -7,13 +7,16 @@ import unittest
 from unittest.mock import patch
 
 import history
+import runtime_config
+from pathlib import Path
 
 
 class RuntimeLayoutTests(unittest.TestCase):
+    @patch.dict("os.environ", {"HOME": "/layout-test"}, clear=True)
     def test_query_and_capability_paths_and_isolated_environment(self):
         from pathlib import Path
-        self.assertEqual(history.BINARY, Path.home() / "work/ozon-runtime/data/bin/ozondata")
-        self.assertEqual(history.CANDIDATE_BINARY, Path.home() / "Data/ozon-replay/cli-candidate/bin/ozondata")
+        self.assertEqual(runtime_config.data_bin(), Path.home() / "work/ozon-runtime/data/bin/ozondata")
+        self.assertEqual(runtime_config.data_bin(True), Path.home() / "Data/ozon-replay/cli-candidate/bin/ozondata")
         home = Path("/synthetic-home")
         for candidate in (False, True):
             for arguments in (["sku", "123"], ["observations", "--store", "demo"],
@@ -27,10 +30,11 @@ class RuntimeLayoutTests(unittest.TestCase):
                         self.assertTrue(history.probe_observations(candidate=candidate))
                     else:
                         history._go_process(arguments, candidate=candidate)
-                binary = history.CANDIDATE_BINARY if candidate else history.BINARY
+                binary = home / ("Data/ozon-replay/cli-candidate/bin/ozondata" if candidate else
+                                 "work/ozon-runtime/data/bin/ozondata")
                 self.assertEqual(child.call_args.args, ([str(binary)] + arguments,))
                 self.assertEqual(child.call_args.kwargs["env"], {"OZON_DATA_HOME": str(
-                    history.CANDIDATE_BINARY.parent.parent if candidate else
+                    binary.parent.parent if candidate else
                     home / "Data/Ozon/databases/ozondata")})
 
 
@@ -61,15 +65,16 @@ class HistoryTests(unittest.TestCase):
                                  stderr, {"OZON_API_KEY": "NEVER_PASS", "PATH": "UNTRUSTED"})
         return result, stdout.getvalue(), stderr.getvalue(), child
 
+    @patch.dict("os.environ", {"HOME": "/layout-test"}, clear=True)
     def test_fixed_read_only_process_and_clean_environment(self):
         code, output, error, child = self.invoke()
         self.assertEqual((code, error), (0, ""))
         self.assertTrue(json.loads(output)["read_only"])
         args, kwargs = child.call_args
-        self.assertEqual(args[0], [str(history.BINARY), "sku", "123", "--store", "demo",
+        self.assertEqual(args[0], [str(runtime_config.data_bin()), "sku", "123", "--store", "demo",
                                    "--from", "2026-01-01", "--to", "2026-01-02",
                                    "--as-of", "2026-01-03T00:00:00+03:00", "--format", "json"])
-        self.assertEqual(kwargs["env"], {"OZON_DATA_HOME": str(history.Path.home() / "Data/Ozon/databases/ozondata")})
+        self.assertEqual(kwargs["env"], {"OZON_DATA_HOME": str(Path.home() / "Data/Ozon/databases/ozondata")})
         self.assertEqual(kwargs["stderr"], subprocess.DEVNULL)
         self.assertNotIn("shell", kwargs)
 
@@ -274,7 +279,7 @@ class ExpandedHistoryTests(unittest.TestCase):
     def test_health_presence_only(self):
         for present in (True, False):
             out, err = io.StringIO(), io.StringIO()
-            with patch.object(type(history.BINARY), "is_file", return_value=present), patch.object(
+            with patch.object(Path, "is_file", return_value=present), patch.object(
                     history.subprocess, "run") as child, patch.object(history, "resolve_window") as window:
                 code = history.run("data health", [], io.StringIO(), out, err, {})
             self.assertEqual(code, 0 if present else 2)
@@ -297,7 +302,7 @@ class ExpandedHistoryTests(unittest.TestCase):
     def test_authoritative_roster_validation(self):
         from unittest.mock import mock_open
         valid = self.roster()
-        with patch.object(type(history.SKU_TABLE), "open", mock_open(read_data=valid)) as opened:
+        with patch.object(Path, "open", mock_open(read_data=valid)) as opened:
             self.assertEqual(history.table_skus("demo"), [str(n) for n in range(100, 106)])
             opened.assert_called_once_with(encoding="utf-8")
         invalid = [self.roster("other"), valid.replace("105 · OFFER-105", "100 · OFFER-105"),
@@ -306,7 +311,7 @@ class ExpandedHistoryTests(unittest.TestCase):
                    valid.replace("| 合成商品 105", "\n| 合成商品 105"),
                    valid + "| 合成商品 106 · OFFER-106 | 证据 | 缺口 |\n"]
         for text in invalid:
-            with patch.object(type(history.SKU_TABLE), "open", mock_open(read_data=text)):
+            with patch.object(Path, "open", mock_open(read_data=text)):
                 with self.assertRaises(history.HistoryError):
                     history.table_skus("demo")
 
@@ -324,7 +329,7 @@ class ExpandedHistoryTests(unittest.TestCase):
                 return report, 4
             return report, 0
         out, err = io.StringIO(), io.StringIO()
-        with patch.object(type(history.SKU_TABLE), "open", mock_open(read_data=self.roster())), patch.object(
+        with patch.object(Path, "open", mock_open(read_data=self.roster())), patch.object(
                 history, "fetch_history", side_effect=fetch), patch.object(history, "resolve_window", return_value=self.window):
             code = history.run("ops review", ["--store", "demo"], io.StringIO(), out, err, {})
         self.assertEqual(code, 2)
@@ -368,7 +373,7 @@ class ExpandedHistoryTests(unittest.TestCase):
 
     def test_invalid_roster_never_queries(self):
         from unittest.mock import mock_open
-        with patch.object(type(history.SKU_TABLE), "open", mock_open(read_data=self.roster("wrong"))), patch.object(
+        with patch.object(Path, "open", mock_open(read_data=self.roster("wrong"))), patch.object(
                 history, "fetch_history") as fetch:
             out, err = io.StringIO(), io.StringIO()
             code = history.run("ops daily", ["--store", "demo"], io.StringIO(), out, err, {})
@@ -420,10 +425,10 @@ class ReplayCompatibilityTests(unittest.TestCase):
                    valid.replace("## SKU", "店铺 `demo`\n## SKU"),
                    valid.replace("店铺 `demo`，广告包店铺标识 `OTHER`", "").replace("## SKU", "## SKU\n店铺 `demo`")]
         for text in invalid:
-            with patch.object(type(history.SKU_TABLE), "open", mock_open(read_data=text)):
+            with patch.object(Path, "open", mock_open(read_data=text)):
                 with self.assertRaises(history.HistoryError):
                     history.table_skus("demo")
-        with patch.object(type(history.SKU_TABLE), "open", mock_open(read_data=valid + "\n店铺 `OTHER`\n")):
+        with patch.object(Path, "open", mock_open(read_data=valid + "\n店铺 `OTHER`\n")):
             self.assertEqual(len(history.table_skus("demo")), 6)
 
 
@@ -459,6 +464,7 @@ class ObservationTests(unittest.TestCase):
                 "source_sha256": "a" * 64, "source_locator": "fixture.json:1",
                 "extra": "original", "nullable": None}
 
+    @patch.dict("os.environ", {"HOME": "/layout-test"}, clear=True)
     def test_array_preserved_and_exact_fixed_query(self):
         from pathlib import Path
         for kind in ("order", "ads", "stock", "price"):
@@ -473,7 +479,7 @@ class ObservationTests(unittest.TestCase):
                     args.insert(0, "--candidate")
                 result, output, error, child = self.invoke(args, payload)
                 self.assertEqual((result, output, error), (0, payload.decode(), ""))
-                binary = history.CANDIDATE_BINARY if candidate else history.BINARY
+                binary = runtime_config.data_bin(candidate)
                 self.assertEqual(child.call_args.args[0], [str(binary), "observations"] + forwarded + ["--limit", "500"])
                 self.assertEqual(child.call_args.kwargs["env"], {"OZON_DATA_HOME": str(binary.parent.parent if candidate else Path.home() / "Data/Ozon/databases/ozondata")})
                 self.assertNotIn("--format", child.call_args.args[0])
@@ -643,13 +649,14 @@ class ObservationV2Tests(unittest.TestCase):
             window.assert_not_called()
         return code, out.getvalue(), err.getvalue(), child
 
+    @patch.dict("os.environ", {"HOME": "/layout-test"}, clear=True)
     def test_probe_contract_and_candidate(self):
         from pathlib import Path
         for candidate in (False, True):
             process = subprocess.CompletedProcess([], 0, b'{"version":2,"pagination":true}')
             with patch.object(history.subprocess, "run", return_value=process) as child:
                 self.assertIs(history.probe_observations(candidate=candidate), True)
-            binary = history.CANDIDATE_BINARY if candidate else history.BINARY
+            binary = runtime_config.data_bin(candidate)
             self.assertEqual(child.call_args.args[0], [str(binary), "observations", "--capabilities"])
             self.assertEqual(child.call_args.kwargs["env"], {"OZON_DATA_HOME": str(binary.parent.parent if candidate else Path.home() / "Data/Ozon/databases/ozondata")})
         for payload in (b'[]', b'{}', b'{"version":1,"pagination":true}',
@@ -667,7 +674,7 @@ class ObservationV2Tests(unittest.TestCase):
         self.assertEqual(json.loads(output), [first, second])
         self.assertEqual(child.call_count, 2)
         for call in child.call_args_list:
-            self.assertEqual(call.args[0][0], str(history.CANDIDATE_BINARY))
+            self.assertEqual(call.args[0][0], str(runtime_config.data_bin(True)))
             self.assertNotIn("--candidate", call.args[0])
         self.assertEqual(child.call_args.args[0][-4:], ["--limit", "500", "--cursor", "opaque_A"])
 
@@ -824,7 +831,7 @@ class ObservationV2Tests(unittest.TestCase):
                 self.assertIn("v2 query failed", error)
                 self.assertNotIn("capability required", error)
                 self.assertNotIn("PRIVATE", error)
-                binary = history.CANDIDATE_BINARY if candidate else history.BINARY
+                binary = runtime_config.data_bin(candidate)
                 self.assertEqual(child.call_args.args[0], [str(binary), "observations", "--capabilities"])
         for probe in (subprocess.CompletedProcess([], 1, b"PRIVATE"),
                       subprocess.CompletedProcess([], 0, b'{"version":1,"pagination":false}')):
@@ -848,6 +855,7 @@ class ObservationV2Tests(unittest.TestCase):
         self.assertIn("v2 pagination capability required", messages[1])
         self.assertNotIn("PRIVATE", " ".join(messages))
 
+    @patch.dict("os.environ", {"HOME": "/layout-test"}, clear=True)
     def test_installed_roster_is_unique_source_without_fallback(self):
         from pathlib import Path
         from unittest.mock import mock_open
@@ -860,7 +868,7 @@ class ObservationV2Tests(unittest.TestCase):
                     Path, "exists", return_value=manifest):
                 table = history._sku_table("history.py")
             self.assertEqual(table, Path(expected))
-        with patch.object(history, "SKU_TABLE", Path("/synthetic/releases/v2/deps/ops/operations/sku.md")), patch.object(
+        with patch.object(history, "_sku_table", return_value=Path("/synthetic/releases/v2/deps/ops/operations/sku.md")), patch.object(
                 Path, "open", side_effect=FileNotFoundError) as opened:
             with self.assertRaises(history.HistoryError):
                 history.table_skus("demo")
@@ -980,7 +988,7 @@ class ConfirmedRosterTests(unittest.TestCase):
     def read_roster(self, text, **kwargs):
         from unittest.mock import mock_open
         opened = mock_open(read_data=text)
-        with patch.object(type(history.SKU_TABLE), "open", opened):
+        with patch.object(Path, "open", opened):
             result = history.table_skus("demo", **kwargs)
         opened.assert_called_once_with(encoding="utf-8")
         opened().read.assert_called_once_with(65537)
@@ -1066,7 +1074,7 @@ class ConfirmedRosterTests(unittest.TestCase):
         out, err = io.StringIO(), io.StringIO()
         args = ["--preview-roster", "--store", "demo", "--version", "audit-1",
                 "--effective", "2026-01-01T00:00:00Z"]
-        with patch.object(type(history.SKU_TABLE), "open", opened), patch.object(history.subprocess, "run") as child:
+        with patch.object(Path, "open", opened), patch.object(history.subprocess, "run") as child:
             self.assertEqual(history.preview_main(args, out, err), 0)
             child.assert_not_called()
         opened.assert_called_once_with(encoding="utf-8")
@@ -1075,7 +1083,7 @@ class ConfirmedRosterTests(unittest.TestCase):
         self.assertEqual(err.getvalue(), "")
         self.assertIn("Suggestion only", out.getvalue())
         self.assertIn("count=7", out.getvalue())
-        for private in ("OFFER-", "合成商品", "核对证据", str(history.SKU_TABLE)):
+        for private in ("OFFER-", "合成商品", "核对证据", str(runtime_config.sku_table(history.__file__))):
             self.assertNotIn(private, out.getvalue())
         with self.assertRaises(history.HistoryError):
             self.read_roster(text)  # Merely previewing did not confirm anything.
@@ -1136,7 +1144,7 @@ class ConfirmedRosterTests(unittest.TestCase):
     def test_store_identifier_length_matches_store_contract(self):
         from unittest.mock import mock_open
         for store, valid in (("s" * 64, True), ("s" * 65, False), ("店铺", False)):
-            with patch.object(type(history.SKU_TABLE), "open", mock_open(read_data=ExpandedHistoryTests.roster(store))):
+            with patch.object(Path, "open", mock_open(read_data=ExpandedHistoryTests.roster(store))):
                 if valid:
                     self.assertEqual(len(history.table_skus(store)), 6)
                 else:
@@ -1148,7 +1156,7 @@ class ConfirmedRosterTests(unittest.TestCase):
         for text in (self.unsigned().replace("105 · OFFER-105", "100 · OFFER-105"),
                      self.unsigned().replace("店铺 `demo`", "店铺 `other`"),
                      self.unsigned() + "SKU-ROSTER nonsense\n", "x" * 65537):
-            with patch.object(type(history.SKU_TABLE), "open", mock_open(read_data=text)), patch.object(
+            with patch.object(Path, "open", mock_open(read_data=text)), patch.object(
                     history.subprocess, "run") as child:
                 out, err = io.StringIO(), io.StringIO()
                 code = history.preview_main(["--preview-roster", "--store", "demo", "--version", "v1",
@@ -1168,7 +1176,7 @@ class ConfirmedRosterTests(unittest.TestCase):
             calls.append(options)
             report = {"status": "ok", "identity": {"offerIds": [] if offer is None else [offer]}}
             return report, 0
-        with patch.object(type(history.SKU_TABLE), "open", mock_open(read_data=text)), patch.object(
+        with patch.object(Path, "open", mock_open(read_data=text)), patch.object(
                 history, "resolve_window", return_value={}), patch.object(history, "fetch_history", side_effect=fetch):
             code = history.run("ops daily", ["--store", "demo", "--as-of", cutoff],
                                io.StringIO(), out, err, {})
