@@ -142,6 +142,23 @@ class SupplyTests(unittest.TestCase):
         self.assertIn('bundle_membership_not_verified', meta['missing_reasons'])
         self.assertEqual(mock.call_count, 1)
 
+    def test_numeric_child_aliases_fail_closed_before_bundle_reads(self):
+        for identities in ((101, '0101'), ('101', '0101'), ('0101', 101)):
+            for extra in ({}, {'bundle_id': 'b2'}):
+                with self.subTest(identities=identities, extra=extra):
+                    data, meta, mock = self.collect([{'orders': [order(children=[
+                        child(identities[0], 'b1'), child(identities[1], 'b2')])]}, page(), page()], **extra)
+                    record = self.record(data)
+                    self.assertEqual(meta['status'], 'partial')
+                    self.assertIn('supply_bundle_membership_ambiguous', meta['missing_reasons'])
+                    self.assertFalse(data['completeness']['demo']['supplies'])
+                    self.assertFalse(record['items_complete'])
+                    self.assertIsNone(record['quantity_total'])
+                    self.assertIsNone(record['known_quantity_subtotal'])
+                    self.assertEqual(record['items'], [])
+                    self.assertEqual(record['bundle_reads'], [])
+                    self.assertEqual(mock.call_count, 1)  # Parent Get only.
+
     def test_selected_bundle_scope_and_parent_order_id(self):
         data, meta, mock = self.collect([{'orders': [order(children=[child(101, 'b1'), child(102, 'b2')])]}, page()], bundle_id='b2')
         record = self.record(data)

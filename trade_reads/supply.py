@@ -101,10 +101,12 @@ def _items(fetch, order, args, limit, max_pages, missing):
         if not _id(sid) or not isinstance(bid, str) or not bid.strip() or len(bid) > 256 or any(ord(c) < 32 for c in bid):
             issues.append('supply_bundle_membership_missing_or_invalid')
             continue
-        if str(sid) in seen_supplies or bid in seen_bundles:
+        # Child IDs are numeric: aliases such as 101 and "0101" cannot
+        # establish independent supplies, even when their bundle IDs differ.
+        if int(sid) in seen_supplies or bid in seen_bundles:
             issues.append('supply_bundle_membership_ambiguous')
             continue
-        seen_supplies.add(str(sid))
+        seen_supplies.add(int(sid))
         seen_bundles.add(bid)
     # Ambiguous ownership invalidates the set, not merely the repeated child.
     if issues:
