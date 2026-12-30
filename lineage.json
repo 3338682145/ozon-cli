@@ -651,6 +651,33 @@
       "accruals[].posting.products[].quantity"
     ]
   },
+  "GetFinanceAccrualPostings": {
+    "path": "/v1/finance/accrual/postings",
+    "workflow_api_id": null,
+    "workflows": [],
+    "consumers": [
+      {
+        "script": "gateway.py",
+        "commands": [
+          "api call"
+        ],
+        "required_fields": [
+          "posting_accruals",
+          "posting_accruals[].posting_number",
+          "posting_accruals[].accruals",
+          "posting_accruals[].accruals[].type_id",
+          "posting_accruals[].accruals[].accrual_date",
+          "posting_accruals[].accruals[].accrued.amount",
+          "posting_accruals[].accruals[].accrued.currency"
+        ],
+        "optional_fields": [],
+        "request_fields": [
+          "posting_numbers"
+        ]
+      }
+    ],
+    "unverified_fields": []
+  },
   "GetFinanceAccrualTypes": {
     "path": "/v1/finance/accrual/types",
     "workflow_api_id": "65",
@@ -2400,6 +2427,51 @@
         "required_fields": [
           "result",
           "result[].id"
+        ],
+        "optional_fields": [],
+        "request_fields": []
+      }
+    ],
+    "unverified_fields": []
+  },
+  "RatingAPI_ListFBSRatingIndexPostingsV1": {
+    "path": "/v1/rating/index/fbs/posting/list",
+    "workflow_api_id": null,
+    "workflows": [],
+    "consumers": [
+      {
+        "script": "gateway.py",
+        "commands": [
+          "api call"
+        ],
+        "required_fields": [
+          "errors",
+          "errors[].posting_number",
+          "errors[].posting_error_type",
+          "errors[].error_at",
+          "errors[].charge_price",
+          "errors[].charge_price_currency_code",
+          "has_next",
+          "cursor"
+        ],
+        "optional_fields": [],
+        "request_fields": [
+          "filter",
+          "filter.date_from",
+          "filter.date_to",
+          "filter.posting_numbers",
+          "limit",
+          "cursor"
+        ]
+      },
+      {
+        "script": "machine.py",
+        "commands": [
+          "api call"
+        ],
+        "required_fields": [
+          "errors",
+          "has_next"
         ],
         "optional_fields": [],
         "request_fields": []

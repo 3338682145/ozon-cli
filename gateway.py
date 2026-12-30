@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import asyncio
 import contracts
+from read_status import read_failed
+from windows import _cutoff, _date
 from contextlib import redirect_stderr, redirect_stdout
 from datetime import date
 import importlib
@@ -207,6 +209,83 @@ def _bounded(value, depth=0, path=()):
             _bounded(item, depth + 1, path + (key,))
         return
     _fail()
+
+
+POSTING_ACCRUALS = 'GetFinanceAccrualPostings'
+FBS_INDEX = 'RatingAPI_ListFBSRatingIndexPostingsV1'
+
+
+def _identifier(value):
+    return isinstance(value, str) and bool(value) and not re.search(r'\s', value) and not has_control(value)
+
+
+def _posting_query(op, params):
+    scope = params
+    if op == FBS_INDEX:
+        scope = params.get('filter')
+        if (type(scope) is not dict or set(scope) - {'date_from', 'date_to', 'posting_numbers'}
+                or 'limit' not in params or not isinstance(params.get('cursor', ''), str)
+                or _cutoff(scope.get('date_from')) > _cutoff(scope.get('date_to'))):
+            _fail()
+        if 'posting_numbers' not in scope:
+            return
+    numbers = scope.get('posting_numbers')
+    if (type(numbers) is not list or not 1 <= len(numbers) <= (200 if op == POSTING_ACCRUALS else 1000)
+            or not all(map(_identifier, numbers)) or len(set(numbers)) != len(numbers)):
+        _fail()
+
+
+def rating_page(data):
+    """Only this operation uses errors as the business collection."""
+    if (type(data) is not dict or {'code', 'message', 'error'} & data.keys()
+            or type(data.get('errors')) is not list
+            or type(data.get('has_next')) is not bool or not isinstance(data.get('cursor', ''), str)
+            or (data['has_next'] and not data.get('cursor', '').strip())):
+        return False
+    for row in data['errors']:
+        if (read_failed(row) or {'code', 'message'} & row.keys()
+                or not _identifier(row.get('posting_number'))
+                or row.get('posting_error_type') not in ('UNSPECIFIED', 'SELLER_CANCELLATION', 'SELLER_DELAY')
+                # The index may report zero with an empty currency. Never infer one.
+                or not (_identifier(row.get('charge_price_currency_code'))
+                        or (row.get('charge_price') == 0 and row.get('charge_price_currency_code') == ''))
+                or type(row.get('charge_price')) not in (int, float)):
+            return False
+        try:
+            _cutoff(row.get('error_at'))
+        except ValueError:
+            return False
+    return True
+
+
+def _posting_response(op, params, data):
+    if op == FBS_INDEX:
+        numbers = params['filter'].get('posting_numbers')
+        if (not rating_page(data) or read_failed({k: v for k, v in data.items() if k != 'errors'})
+                or len(data['errors']) > params['limit']
+                or (data['has_next'] and data['cursor'] == params.get('cursor'))
+                or (numbers and any(row['posting_number'] not in numbers for row in data['errors']))):
+            _fail()
+        return
+    groups = data.get('posting_accruals')
+    if read_failed(data) or type(groups) is not list:
+        _fail()
+    pending = set(params['posting_numbers'])
+    for group in groups:
+        if (read_failed(group) or not _identifier(group.get('posting_number'))
+                or group['posting_number'] not in pending
+                or type(group.get('accruals')) is not list):
+            _fail()
+        pending.remove(group['posting_number'])
+        for row in group['accruals']:
+            money = _json_object(_json_object(row).get('accrued'))
+            _date(row.get('accrual_date'))
+            if (read_failed(row) or read_failed(money) or type(row.get('type_id')) is not int
+                    or not _identifier(money.get('currency')) or not isinstance(money.get('amount'), str)
+                    or not re.fullmatch(r'-?[0-9]+(?:\.[0-9]+)?', money['amount'])):
+                _fail()
+    if pending:
+        _fail()
 
 
 class _ToolError(ValueError):
@@ -503,6 +582,8 @@ class Gateway:
             _fail()
         if 'limit' in params and (type(params['limit']) is not int or not 1 <= params['limit'] <= 1000):
             _fail()
+        if op in (POSTING_ACCRUALS, FBS_INDEX):
+            _posting_query(op, params)
         if op == 'GetCampaignDailyStats':
             if not set(params).issubset(('dateFrom', 'dateTo', 'campaignIds')):
                 _fail()
@@ -811,6 +892,11 @@ class Gateway:
                 result = self._tool('ozon_call_method', {'operation_id': op, 'params': params})
                 if result.get('ok') is not True:
                     _fail(_remote_failure(result))
+                if op in (POSTING_ACCRUALS, FBS_INDEX):
+                    try:
+                        _posting_response(op, params, _json_object(result.get('response')))
+                    except ValueError:
+                        _fail('upstream_failed')
                 return _json_object(result.get('response'))
         except Exception as exc:
             from machine import report_failure

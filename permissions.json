@@ -9,6 +9,8 @@
   "SupplyOrderGet": ["seller", "POST", "/v3/supply-order/get"],
   "returnsList": ["seller", "POST", "/v1/returns/list"],
   "GetFinanceAccrualByDay": ["seller", "POST", "/v1/finance/accrual/by-day"],
+  "GetFinanceAccrualPostings": ["seller", "POST", "/v1/finance/accrual/postings"],
+  "RatingAPI_ListFBSRatingIndexPostingsV1": ["seller", "POST", "/v1/rating/index/fbs/posting/list"],
   "GetFinanceAccrualTypes": ["seller", "POST", "/v1/finance/accrual/types"],
   "PostingAPI_GetFboPosting": ["seller", "POST", "/v2/posting/fbo/get"],
   "PostingAPI_GetFbsPostingV3": ["seller", "POST", "/v3/posting/fbs/get"],
