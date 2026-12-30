@@ -187,8 +187,7 @@ def _complete(data):
     return True
 
 
-def _api_page_complete(args, data):
-    """Check contracted raw pages only; --all already has a completion envelope."""
+def _raw_operation(args):
     words, switches = [], set()
     i = 0
     while i < len(args):
@@ -202,14 +201,27 @@ def _api_page_complete(args, data):
             words.append(arg)
         i += 1
     if words[:2] != ['api', 'call'] or len(words) != 3 or '--all' in switches:
-        return True
+        return None
+    return words[2]
+
+
+def _request_complete(args, data):
+    """Keep raw FBS index rows intact, including the original errors key."""
+    op = _raw_operation(args)
+    if op is None:
+        return _complete(data)
+    import gateway
+    if op == gateway.FBS_INDEX:
+        return gateway.rating_page(data) and _complete({k: v for k, v in data.items() if k != 'errors'})
+    if not _complete(data):
+        return False
     import paging
-    if words[2] == 'ActionsAutoAddProductsListV2':
+    if op == 'ActionsAutoAddProductsListV2':
         # Offset lists have no next cursor. A total is required even for zero.
         return (isinstance(data, dict) and type(data.get('total')) is int
                 and isinstance(data.get('products'), list)
                 and len(data['products']) == data['total'])
-    spec = paging._SPECS.get(words[2])
+    spec = paging._SPECS.get(op)
     if spec is None:
         return True
     position, collection = spec
@@ -268,7 +280,7 @@ def run(main, argv, stdin, stdout, stderr, environ):
                     raise ValueError()
             elif code == 0:
                 raise ValueError()
-            if code == 0 and (not _complete(data) or not _api_page_complete(args, data)):
+            if code == 0 and not _request_complete(args, data):
                 code = 1
             history_error = next((item for item in diagnostic.history_codes if item != 'usage_error'), None)
             if history_error:

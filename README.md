@@ -51,7 +51,7 @@
 
 ### 开发版离线验证
 
-在本目录使用 `./ozon` 运行工作树代码。以下命令无需店铺凭据。`api check` 核对本地 MCP 的 42 个方法，包含 FBS、退货枚举和只读的自动加入清单。`--against` 仅比较本地契约文件。
+在本目录使用 `./ozon` 运行工作树代码。以下命令无需店铺凭据。`api check` 核对本地 MCP 的 44 个方法，包含 FBS、退货枚举和只读的自动加入清单。`--against` 仅比较本地契约文件。
 
     ./ozon --machine api check
     ./ozon --machine api check PostingFbsList --against contracts.json
@@ -109,6 +109,15 @@
 查询的 `complete` 只描述本次请求的覆盖情况。Go 导入还要检查来源标识、日期、指标类型及嵌套商品身份。只有点击量的广告行、缺少货号的库存行或不符合价格类型要求的行可能被拒收。不要为通过导入补零、改币种或拼接不同批次。
 
 退货按来源标识核对，发运行证据不足会标缺口，不能据此确认退款、签收或再次可售。退货日期与商品 ID 筛选缺少可靠依据时会报告不完整。`finance transactions` 展示按日应计的兼容视图，不能用于确认现金到账。
+
+### 按包裹交叉核对应计和 FBS 错误指数
+
+    printf '%s' '{"posting_numbers":["TEST-1"]}' | ozon --machine api call GetFinanceAccrualPostings --store demo --body -
+    printf '%s' '{"filter":{"date_from":"2025-01-01T00:00:00Z","date_to":"2025-01-31T23:59:59Z","posting_numbers":["TEST-1"]},"limit":100}' | ozon --machine api call RatingAPI_ListFBSRatingIndexPostingsV1 --store demo --body -
+
+按包裹查应计时传 1–200 个不同的发运单号。返回的包裹集合须与请求一致。保留金额字符串、币种和符号。缺少 SKU 的费用只能归到包裹。订单级收单费可能仅出现在按日应计，缺行不能当作零。用日期、单号、费用类型、币种和有符号金额逐笔对照，保留重复行的次数，两个来源只记一次。
+
+FBS 错误指数查询要求带时区的起止时间和 1–1000 的整数 `limit`。如需限定包裹，传 1–1000 个不同的单号。仅此方法的 `data.errors` 是业务记录，外层 `errors` 仍表示 CLI 失败。指数中的收费信息只供核对，不能叠加扣减。两种查询均使用单页模式。遇到 `has_next=true` 时机器模式返回不完整，保留原始页。保持筛选和页大小不变，将 `data.cursor` 放入下一次请求的顶层 `cursor`，检查游标无重复并读到 `has_next=false`。末页成功只说明当前请求完成。
 
 ## 历史数据和经营证据
 
@@ -246,7 +255,7 @@
 
 ### 维护字段和 Workflow 对照
 
-[lineage.json](lineage.json) 按 42 个 operation_id 登记脚本、命令、请求字段和 HTTP 200 响应字段。仅透传的通用调用没有固定字段依赖。网关对广告日报、送仓、建卡有专门的参数处理。专用送仓查询要求根级必填集合完全一致，详细诊断也会阻断必填项变成可选的情况。订单列表当前发送 `filter.status`，基线声明 `filter.statuses`，尚需核验。广告日报的基线只有 `contentType`，不能据此确认报表行。每个具名的 `unverified_fields` 条目都要在消费脚本下登记到 `unverified_request_fields` 或 `unverified_response_fields`。例如 `accruals[].posting.products[].quantity` 和 `returns[].type` 由 `records.py` 读取。上游开始声明字段时，先核实实际返回，再人工迁移到已确认字段。变更适配器时同步更新血缘，并执行以下检查。第二条仅在另有 Workflow 清单时使用。
+[lineage.json](lineage.json) 按 44 个 operation_id 登记脚本、命令、请求字段和 HTTP 200 响应字段。仅透传的通用调用没有固定字段依赖。网关对广告日报、送仓、建卡有专门的参数处理。专用送仓查询要求根级必填集合完全一致，详细诊断也会阻断必填项变成可选的情况。订单列表当前发送 `filter.status`，基线声明 `filter.statuses`，尚需核验。广告日报的基线只有 `contentType`，不能据此确认报表行。每个具名的 `unverified_fields` 条目都要在消费脚本下登记到 `unverified_request_fields` 或 `unverified_response_fields`。例如 `accruals[].posting.products[].quantity` 和 `returns[].type` 由 `records.py` 读取。上游开始声明字段时，先核实实际返回，再人工迁移到已确认字段。变更适配器时同步更新血缘，并执行以下检查。第二条仅在另有 Workflow 清单时使用。
 
     python3 -B check_lineage.py
     python3 -B check_lineage.py --workflow ../ozon-workflow/API-MAPPING.md

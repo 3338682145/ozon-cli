@@ -89,7 +89,7 @@ class AlignmentTests(unittest.TestCase):
     def test_bad_path_does_not_hide_other_diagnostics(self):
         del self.methods["GetProductsV2"]["path"]
         report = self.doctor(False, 1)
-        self.assertEqual(report["checked"], 42)
+        self.assertEqual(report["checked"], 44)
         self.assertEqual(report["blocked_operations"], ["GetProductsV2"])
 
     def test_new_required_response_field_also_asks_for_review(self):
@@ -162,9 +162,9 @@ class AlignmentTests(unittest.TestCase):
         with patch.object(contracts, "_read", wraps=contracts._read) as read:
             for offline in (True, False, False):
                 read.reset_mock()
-                self.assertEqual(self.doctor(offline, 0)["checked"], 42)
+                self.assertEqual(self.doctor(offline, 0)["checked"], 44)
                 self.assertEqual(sum(c.args == ("contracts.json",) for c in read.call_args_list), 1)
-        self.assertEqual(self.source.call_count, 84)
+        self.assertEqual(self.source.call_count, 88)
 
     def test_execution_reads_a_fresh_baseline_after_diagnostics(self):
         self.doctor(False, 0)

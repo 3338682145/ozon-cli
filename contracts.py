@@ -20,6 +20,8 @@ SupplyOrderGet seller POST /v3/supply-order/get read
 SupplyOrderBundle seller POST /v1/supply-order/bundle write
 returnsList seller POST /v1/returns/list read
 GetFinanceAccrualByDay seller POST /v1/finance/accrual/by-day read
+GetFinanceAccrualPostings seller POST /v1/finance/accrual/postings read
+RatingAPI_ListFBSRatingIndexPostingsV1 seller POST /v1/rating/index/fbs/posting/list read
 GetFinanceAccrualTypes seller POST /v1/finance/accrual/types read
 PostingAPI_GetFboPosting seller POST /v2/posting/fbo/get read
 PostingAPI_GetFbsPostingV3 seller POST /v3/posting/fbs/get read

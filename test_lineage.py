@@ -25,7 +25,7 @@ class LineageTests(unittest.TestCase):
 
     def test_inventory_and_reader_registration(self):
         self.assertEqual(set(self.index), contracts.METHODS.keys())
-        self.assertEqual(len(self.index), 42)
+        self.assertEqual(len(self.index), 44)
         self.assertEqual(sum(bool(r["workflows"]) for r in self.index.values()), 28)
         self.assertEqual(self.index["GetCampaignDailyStats"]["workflow_api_id"], "50")
         self.assertEqual(self.index["GetCampaignDailyStats"]["workflows"], ["WF11"])
@@ -40,7 +40,7 @@ class LineageTests(unittest.TestCase):
                              str(Path(__file__).with_name("contracts.json"))],
                             stdout=out, stderr=io.StringIO(), environ={})
         self.assertEqual(code, 0)
-        self.assertEqual(json.loads(out.getvalue())["data"]["mcp"]["checked"], 42)
+        self.assertEqual(json.loads(out.getvalue())["data"]["mcp"]["checked"], 44)
 
     def test_new_reader_and_invalid_paths_are_detected(self):
         with tempfile.TemporaryDirectory() as home:
@@ -152,7 +152,7 @@ class DoctorTests(unittest.TestCase):
 
     def test_optional_only_and_baseline(self):
         report = self.offline(expected=0)
-        self.assertEqual((report["checked"], report["changes"]), (42, []))
+        self.assertEqual((report["checked"], report["changes"]), (44, []))
         self.assertIn("GetCampaignDailyStats", report["unverified_operations"])
         self.methods[SUPPLY]["response_schemas"]["200"]["properties"]["extra"] = {"type": "string"}
         report = self.offline("--machine", expected=0)
@@ -162,7 +162,7 @@ class DoctorTests(unittest.TestCase):
     def test_missing_snapshot_or_bad_lineage_cannot_pass(self):
         code, output = self.run_cli("--against", str(self.path))
         self.assertEqual(code, 1)
-        self.assertEqual(len(json.loads(output)["mcp"]["blocked_operations"]), 42)
+        self.assertEqual(len(json.loads(output)["mcp"]["blocked_operations"]), 44)
         with patch.object(lineage, "load", side_effect=ValueError("DO_NOT_PRINT")):
             self.assertEqual(self.offline()["failure"], "lineage_invalid")
 
@@ -211,7 +211,7 @@ class DoctorTests(unittest.TestCase):
         report = json.loads(output)["mcp"]
         self.assertEqual(report["changes"], [])
         self.assertEqual(report["unavailable_operations"], [SUPPLY])
-        self.assertEqual(gateway.describe.call_count, 42)
+        self.assertEqual(gateway.describe.call_count, 44)
         self.gateway.assert_called_once_with(None)
 
     def test_invalid_options(self):

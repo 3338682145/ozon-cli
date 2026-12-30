@@ -18,6 +18,8 @@ ADDED = {
     'ActionsAutoAddProductsListV2': ('seller', 'POST', '/v2/actions/auto-add/products/list', 'read'),
     'SupplyOrderBundle': ('seller', 'POST', '/v1/supply-order/bundle', 'write'),
     'returnsList': ('seller', 'POST', '/v1/returns/list', 'read'),
+    'GetFinanceAccrualPostings': ('seller', 'POST', '/v1/finance/accrual/postings', 'read'),
+    'RatingAPI_ListFBSRatingIndexPostingsV1': ('seller', 'POST', '/v1/rating/index/fbs/posting/list', 'read'),
     'GetFinanceAccrualByDay': ('seller', 'POST', '/v1/finance/accrual/by-day', 'read'),
     'GetFinanceAccrualTypes': ('seller', 'POST', '/v1/finance/accrual/types', 'read'),
     'PostingAPI_GetFboPosting': ('seller', 'POST', '/v2/posting/fbo/get', 'read'),
@@ -62,7 +64,7 @@ class ContractTests(unittest.TestCase):
             c.require(OP, d)
 
     def test_fixed_inventory(self):
-        self.assertEqual(len(c.METHODS), 42)
+        self.assertEqual(len(c.METHODS), 44)
         self.assertNotIn('PromosProductsActivate', c.METHODS)
         self.assertNotIn('ActionsProductsDeactivate', c.METHODS)
         self.assertEqual(c.METHODS['ActionsProductsUpdate'], (
@@ -451,7 +453,7 @@ class ContractTests(unittest.TestCase):
         g = Mock()
         g.describe.side_effect = describe
         result = c.snapshot(g)
-        self.assertEqual(len(result['methods']), 42)
+        self.assertEqual(len(result['methods']), 44)
         for op in ('AddProducts', 'DeleteProducts', 'UpdateProducts'):
             self.assertEqual(result['methods'][op]['response_schemas'], {})
         g.call.assert_not_called()
@@ -569,7 +571,7 @@ class ContractTests(unittest.TestCase):
         with patch('gateway.Gateway', return_value=g) as factory, redirect_stdout(out):
             self.assertEqual(c.main(['--snapshot']), 0)
         factory.assert_called_once_with(None)
-        self.assertEqual(len(json.loads(out.getvalue())['methods']), 42)
+        self.assertEqual(len(json.loads(out.getvalue())['methods']), 44)
         self.assertEqual(c.main([]), 2)
 
     def test_snapshot_failure_no_partial_json(self):
